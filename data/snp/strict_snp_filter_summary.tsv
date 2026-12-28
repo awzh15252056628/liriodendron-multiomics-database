@@ -1,11 +1,19 @@
 item	value
-input_vcf	/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/snp_imputed_lchi.vcf.gz
+bioproject	PRJNA893441
+reference	Liriodendron chinense (Lchi.fasta)
 samples	233
+hybrid_families	25
+sequencing_depth_X_min	3.9185
+sequencing_depth_X_median	5.2703
+sequencing_depth_X_max	8.4409
+input_vcf	snp_imputed_lchi.vcf.gz
+imputation	Beagle by chromosome (archived workflow)
 raw_imputed_candidate_snps	67104478
 strict_rules	biallelic SNP; MAF>=0.05; F_MISSING<=0.05
 strict_snps	42944423
+strict_vcf	snp_strict_maf05_miss05_lchi.vcf.gz
 ld_prune_rule	--indep-pairwise 50 5 0.2
 ld_pruned_snps	8263003
-strict_vcf	/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/strict_gwas_lchi/snp_strict_maf05_miss05_lchi.vcf.gz
-ld_pruned_vcf	/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/strict_gwas_lchi/snp_strict_maf05_miss05_lchi_ldpruned.vcf.gz
-run_log	/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/logs/06j_strict_snp_filter_lchi_20260726_102330.log
+ld_pruned_vcf	snp_strict_maf05_miss05_lchi_ldpruned.vcf.gz
+depth_table	PRJNA893441_depth.tsv
+chromosome_table	PRJNA893441_counts.tsv

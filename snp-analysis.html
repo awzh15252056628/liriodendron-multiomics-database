@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liriodendron Hybrid Family Genomics Toolkit | SNP Dashboard</title>
+<title>Population SNP Atlas | LMOD</title>
   <style>
     :root {
       color-scheme: light;
@@ -825,23 +825,33 @@
       }
     }
   </style>
+  <style>
+    .atlas-provenance {padding:16px 20px; margin-bottom:18px; border:1px solid #d1e2da; border-radius:14px; background:#fbfdfc; color:#21473d; line-height:1.55; font-size:14px}
+    .atlas-provenance summary {cursor:pointer; font-weight:600; color:#166453}
+    .atlas-provenance p {margin:10px 0; max-width:95ch}
+    .atlas-provenance a {color:#12614e; text-underline-offset:3px}
+    .atlas-files {display:flex; flex-wrap:wrap; gap:8px; margin:10px 0}
+    .atlas-files a,.atlas-files button {text-decoration:none; cursor:pointer; font:600 13px/1.5 system-ui; padding:7px 12px; background:#e7f3ed; color:#104e3f; border-radius:7px; border:1px solid #c4dfd3}
+    .atlas-files a:hover,.atlas-files button:hover {background:#cfe9dc}
+    #localFstView[hidden]{display:none}
+  </style>
 </head>
 <body>
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
-        <h1>鹅掌楸杂交家系<br>基因组分析工具</h1>
-        <span>PRJNA773130 · lchi SNP</span>
+        <h1>Population SNP Atlas</h1>
+        <span>PRJNA893441 · Hybrid resequencing</span>
       </div>
       <nav class="nav" aria-label="视图切换">
         <button type="button" data-panel="overview" aria-selected="true">总览</button>
         <button type="button" data-panel="families" aria-selected="false">家系探索</button>
-        <button type="button" data-panel="fst" aria-selected="false">Fst 分化</button>
+        <button type="button" data-panel="fst" aria-selected="false">F<sub>ST</sub> table viewer</button>
         <button type="button" data-panel="snp" aria-selected="false">SNP 位点</button>
         <button type="button" data-panel="reciprocal" aria-selected="false">正反交</button>
         <button type="button" data-panel="import" aria-selected="false">导入数据</button>
       </nav>
-      <div class="sidebar-note">
+      The atlas shows precomputed counts and tracks. Expand the methods above each panel for details of the reference dataset.
         当前内置摘要来自 2026-07-10 完成的下游分析；导入完整表后，Fst 热图会显示 300 组完整结果。
       </div>
     </aside>
@@ -854,80 +864,36 @@
         </div>
         <div class="data-state" id="dataState"><span class="dot"></span><span>内置摘要数据</span></div>
       </div>
-
+      <div class="atlas-provenance">
+        <div><strong>Hybrid resequencing panel</strong> &nbsp; <a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA893441/" target="_blank" rel="noopener noreferrer">PRJNA893441</a> &nbsp;·&nbsp; 233 offspring in 25 families</div>
+        <div class="atlas-files" aria-label="Download reference tables">
+        <a download href="data/snp/strict_snp_filter_summary.tsv">Filtering summary (TSV)</a>
+        <a download href="data/snp/PRJNA893441_counts.tsv">Counts by chromosome (TSV)</a>
+        <a download href="data/snp/PRJNA893441_depth.tsv">Depth by run (TSV)</a>
+      </div>
+        <details>
+          <summary>Sequencing depth, imputation and SNP filtering</summary>
+          <p>Each offspring has one whole-genome sequencing run. Reported depth ranges from 3.92× to 8.44× per individual (median 5.27×). Coordinates refer to the <i>Liriodendron chinense</i> reference genome (Lchi.fasta). Counts cover chromosomes 1–19.</p>
+          <p><b>Before imputation.</b> The archived workflow excluded sites with QD &lt; 2, FS &gt; 60, MQ &lt; 40, MQRankSum &lt; −12.5, ReadPosRankSum &lt; −8 or SOR &gt; 3. It retained biallelic SNPs with missingness below 50%, minor allele frequency (MAF) of at least 1% and total site depth above 100 and below 10,000.</p>
+          <p><b>Imputation.</b> The archived chromosome scripts specify Beagle 5.4 for imputing missing genotypes separately on each chromosome. The merged call set contained 67,104,478 candidate SNPs.</p>
+          <p><b>Strict filtering.</b> BCFtools recalculated MAF and missingness on the imputed genotypes. Filtering for biallelic SNPs with MAF ≥ 0.05 and missingness ≤ 0.05 retained 42,944,423 sites.</p>
+          <p><b>Linkage disequilibrium (LD).</b> PLINK 2 pruning (<code>--indep-pairwise 50 5 0.2</code>) retained 8,263,003 sites. Selecting a dataset changes the displayed counts and tracks.</p>
+        </details>
+      </div>
       <section class="panel active" id="panel-overview">
         <div class="grid">
-          <div class="card stat">
-            <div class="label">样本数</div>
-            <div class="value">233</div>
-            <div class="context">25 个 n≥5 的杂交家系</div>
-          </div>
-          <div class="card stat">
-            <div class="label">严格过滤 SNP</div>
-            <div class="value">42.9M</div>
-            <div class="context">MAF>=0.05 · missing<=0.05</div>
-          </div>
-          <div class="card stat">
-            <div class="label">全基因组 Pi</div>
-            <div class="value">0.010551</div>
-            <div class="context">100 kb 窗口统计</div>
-          </div>
-          <div class="card stat">
-            <div class="label">家系 Fst</div>
-            <div class="value" id="overviewFstPairs">300</div>
-            <div class="context" id="overviewFstContext">导入完整表后显示 300 组</div>
-          </div>
-          <div class="card span-7">
-            <div class="section-title">
-              <h3>杂合度最高与最低家系</h3>
-              <div class="legend">
-                <span><i class="swatch" style="background: var(--primary-2)"></i>Ho 高</span>
-                <span><i class="swatch" style="background: var(--violet)"></i>Ho 低</span>
-              </div>
-            </div>
-            <div id="overviewHoChart" class="chart"></div>
-          </div>
-          <div class="card span-5">
-            <div class="section-title">
-              <h3>关键结果</h3>
-            </div>
-            <div class="family-detail">
-              <div class="mini">
-                <span class="k">Fst 均值</span>
-                <span class="v">0.1133</span>
-              </div>
-              <div class="mini">
-                <span class="k">Fst 中位数</span>
-                <span class="v">0.1172</span>
-              </div>
-              <div class="mini">
-                <span class="k">正反交 Fst 均值</span>
-                <span class="v">0.0296</span>
-              </div>
-              <div class="mini">
-                <span class="k">母本物种 Fst 均值</span>
-                <span class="v">0.0154</span>
-              </div>
-              <div class="mini">
-                <span class="k">Fst ≥ 0.10</span>
-                <span class="v">197 / 300</span>
-              </div>
-              <div class="mini">
-                <span class="k">Fst ≥ 0.15</span>
-                <span class="v">66 / 300</span>
-              </div>
-            </div>
-          </div>
+          <div class="card stat"><div class="label">Hybrid offspring</div><div class="value">233</div><div class="context">25 families</div></div>
+          <div class="card stat"><div class="label">Median depth</div><div class="value">5.27×</div><div class="context">Range 3.92×–8.44×</div></div>
+          <div class="card stat"><div class="label">Strict SNPs</div><div class="value">42.9M</div><div class="context">MAF ≥ 5% · missingness ≤ 5%</div></div>
+          <div class="card stat"><div class="label">LD-pruned SNPs</div><div class="value">8.26M</div><div class="context">19 chromosomes</div></div>
           <div class="card span-12">
             <div class="section-title">
               <h3>家系结构概览</h3>
               <div class="controls">
                 <label>排序
                   <select id="overviewSort">
-                    <option value="mean_Ho">按 Ho</option>
-                    <option value="mean_F">按 F 值</option>
-                    <option value="mean_kinship">按家系内亲缘</option>
-                    <option value="n">按样本数</option>
+                    <option value="n">Sample count</option>
+                    <option value="mean_kinship">Within-family kinship</option>
                   </select>
                 </label>
               </div>
@@ -956,10 +922,8 @@
               <div class="controls">
                 <label>指标
                   <select id="familyMetric">
-                    <option value="mean_Ho">平均 Ho</option>
-                    <option value="mean_F">近交系数 F</option>
-                    <option value="mean_kinship">家系内亲缘</option>
-                    <option value="n">样本数</option>
+                    <option value="n">Sample count</option>
+                    <option value="mean_kinship">Within-family kinship</option>
                   </select>
                 </label>
               </div>
@@ -978,7 +942,16 @@
       </section>
 
       <section class="panel" id="panel-fst">
-        <div class="grid">
+        <div class="atlas-provenance">
+          <h3>Family differentiation · archived summary</h3>
+          <p>For the 25 PRJNA893441 families, the archived workflow used VCFtools to calculate Weir and Cockerham F<sub>ST</sub> from the imputed genotype set before strict filtering and LD pruning. The table contains weighted and mean estimates for 300 family pairs.</p>
+          <p>The archive contains the pairwise summary only. Per-site estimator output and individual heterozygosity files are unavailable here. This viewer displays values only when you import a table.</p>
+          <div class="atlas-files">
+            <a download href="data/snp/pairwise_fst_summary.tsv">Archived pairwise summary (TSV)</a>
+            <button type="button" id="openFstImport">Import a local table</button>
+          </div>
+        </div>
+        <div class="grid" id="localFstView" hidden>
           <div class="card span-8">
             <div class="section-title">
               <h3>家系两两 Fst 热图</h3>
@@ -1183,14 +1156,9 @@
           </div>
           <div class="card span-6">
             <div class="section-title">
-              <h3>服务器结果路径</h3>
+              <h3>Local data</h3>
             </div>
-            <div class="message">
-              /data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/results/figures<br>
-              /data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/results/tables<br>
-              /data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/population/diversity/pairwise_fst_summary.tsv<br>
-              /data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/strict_gwas_lchi/snp_strict_maf05_miss05_lchi.vcf.gz<br>
-              /data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/strict_gwas_lchi/snp_strict_maf05_miss05_lchi_ldpruned.vcf.gz
+            <div class="message">Imported files are processed in this browser tab. Reload the page to restore the reference data. Downloads above always refer to PRJNA893441.
             </div>
           </div>
         </div>
@@ -1200,9 +1168,9 @@
   <div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
 
   <script>
-    const embeddedFamilies = [{"Cross":"BK1_H","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"mean_Ho":0.2371852870236171,"sd_Ho":0.026962060327502178,"mean_He":0.23017154086199731,"mean_F":-0.030472500000000003,"n_pairs":28,"mean_kinship":0.11700457214285714,"sd_kinship":0.057264579120269284},{"Cross":"BK1_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":14,"n":14,"mean_Ho":0.23631042498066543,"sd_Ho":0.013793697077898202,"mean_He":0.23017154086199731,"mean_F":-0.026672142857142856,"n_pairs":91,"mean_kinship":0.17451969230769232,"sd_kinship":0.03035017148283691},{"Cross":"H_L","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"mean_Ho":0.24284761840583374,"sd_Ho":0.02239069868487017,"mean_He":0.23017154086199731,"mean_F":-0.055073333333333335,"n_pairs":36,"mean_kinship":0.16175075,"sd_kinship":0.030465898278356128},{"Cross":"J1_L","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":9,"n":9,"mean_Ho":0.22830125186777153,"sd_Ho":0.028792667073626304,"mean_He":0.23017154086199731,"mean_F":0.008126666666666666,"n_pairs":36,"mean_kinship":0.10636548111111112,"sd_kinship":0.04860974305128244},{"Cross":"L_C1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"mean_Ho":0.2379493618039278,"sd_Ho":0.018857471549505622,"mean_He":0.23017154086199731,"mean_F":-0.033792857142857145,"n_pairs":21,"mean_kinship":0.17012014285714286,"sd_kinship":0.04130116725745862},{"Cross":"L_FY1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"mean_Ho":0.1634853358817574,"sd_Ho":0.04439656318426569,"mean_He":0.23017154086199731,"mean_F":0.28972125,"n_pairs":28,"mean_kinship":-0.404706475,"sd_kinship":0.4039000209192925},{"Cross":"L_J1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":14,"n":14,"mean_Ho":0.24213966870331025,"sd_Ho":0.015520373777311578,"mean_He":0.23017154086199731,"mean_F":-0.05199714285714286,"n_pairs":91,"mean_kinship":0.18698896703296702,"sd_kinship":0.030904736939487143},{"Cross":"L_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":12,"n":12,"mean_Ho":0.21752013951537877,"sd_Ho":0.039579020844845346,"mean_He":0.23017154086199731,"mean_F":0.054965,"n_pairs":66,"mean_kinship":-0.0541870003030303,"sd_kinship":0.43016125871495947},{"Cross":"L_YY1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"mean_Ho":0.2181154769167897,"sd_Ho":0.02162313806623595,"mean_He":0.23017154086199731,"mean_F":0.05237888888888889,"n_pairs":36,"mean_kinship":0.07456016972222222,"sd_kinship":0.05301554721111208},{"Cross":"M_H","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"mean_Ho":0.23802116620460279,"sd_Ho":0.0134603718638745,"mean_He":0.23017154086199731,"mean_F":-0.03410333333333333,"n_pairs":36,"mean_kinship":0.13555768055555556,"sd_kinship":0.0542105661202886},{"Cross":"M_J1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"mean_Ho":0.2577317035171845,"sd_Ho":0.031056529429416287,"mean_He":0.23017154086199731,"mean_F":-0.11974,"n_pairs":21,"mean_kinship":0.214214,"sd_kinship":0.045014202473219495},{"Cross":"M_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"mean_Ho":0.22873501825019785,"sd_Ho":0.015439504809799737,"mean_He":0.23017154086199731,"mean_F":0.006239999999999998,"n_pairs":28,"mean_kinship":0.10277515714285715,"sd_kinship":0.06069149146111332},{"Cross":"M_SZ1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"mean_Ho":0.23222265600681835,"sd_Ho":0.02485588903175465,"mean_He":0.23017154086199731,"mean_F":-0.008912222222222222,"n_pairs":36,"mean_kinship":0.10573865,"sd_kinship":0.04945481291399251},{"Cross":"M_WYS1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":6,"n":6,"mean_Ho":0.25461572028024715,"sd_Ho":0.023086725031020404,"mean_He":0.23017154086199731,"mean_F":-0.1062,"n_pairs":15,"mean_kinship":0.14771778666666666,"sd_kinship":0.0630958288588179},{"Cross":"N1_H","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"mean_Ho":0.2245092512471539,"sd_Ho":0.02035188941861161,"mean_He":0.23017154086199731,"mean_F":0.0246,"n_pairs":36,"mean_kinship":0.06195627222222222,"sd_kinship":0.04047145061745986},{"Cross":"N1_J1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"mean_Ho":0.24212098461915293,"sd_Ho":0.008828417102051556,"mean_He":0.23017154086199731,"mean_F":-0.05191428571428571,"n_pairs":21,"mean_kinship":0.1942814761904762,"sd_kinship":0.019161712143279493},{"Cross":"N1_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":11,"n":11,"mean_Ho":0.22140574040921138,"sd_Ho":0.015579187847690626,"mean_He":0.23017154086199731,"mean_F":0.03808363636363637,"n_pairs":55,"mean_kinship":0.08217604363636363,"sd_kinship":0.09899130384826696},{"Cross":"N1_SN1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"mean_Ho":0.23094195326610276,"sd_Ho":0.021747265646635434,"mean_He":0.23017154086199731,"mean_F":-0.0033455555555555547,"n_pairs":36,"mean_kinship":0.11115681111111111,"sd_kinship":0.04059557228174224},{"Cross":"N1_SZ1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":5,"n":5,"mean_Ho":0.23449741461367155,"sd_Ho":0.012554898438099753,"mean_He":0.23017154086199731,"mean_F":-0.018796,"n_pairs":10,"mean_kinship":0.09546412,"sd_kinship":0.0586931468102405},{"Cross":"S_BK1","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":12,"n":12,"mean_Ho":0.2356760590055803,"sd_Ho":0.018427624739659903,"mean_He":0.23017154086199731,"mean_F":-0.023915833333333334,"n_pairs":66,"mean_kinship":0.14533112424242425,"sd_kinship":0.05453373019021717},{"Cross":"S_L","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":14,"n":14,"mean_Ho":0.2195897982503386,"sd_Ho":0.01152782282146312,"mean_He":0.23017154086199731,"mean_F":0.045973571428571426,"n_pairs":91,"mean_kinship":0.0541456864945055,"sd_kinship":0.0649773469084692},{"Cross":"S_N1","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":15,"n":15,"mean_Ho":0.2418254422106773,"sd_Ho":0.023773482396073093,"mean_He":0.23017154086199731,"mean_F":-0.050631999999999996,"n_pairs":105,"mean_kinship":0.15043202476190476,"sd_kinship":0.0752078902470536},{"Cross":"S_Z1","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"mean_Ho":0.22512095988586633,"sd_Ho":0.008538834559625568,"mean_He":0.23017154086199731,"mean_F":0.0219425,"n_pairs":28,"mean_kinship":0.11379304285714285,"sd_kinship":0.058575919105237094},{"Cross":"Z1_FY1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"mean_Ho":0.1910532834655663,"sd_Ho":0.035106680099699,"mean_He":0.23017154086199731,"mean_F":0.1699542857142857,"n_pairs":21,"mean_kinship":-0.06381616238095238,"sd_kinship":0.11279058505079499},{"Cross":"Z1_WYS1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"mean_Ho":0.2280169226773297,"sd_Ho":0.030921586771460466,"mean_He":0.23017154086199731,"mean_F":0.009361428571428573,"n_pairs":21,"mean_kinship":0.07290405238095238,"sd_kinship":0.12676981504511087}];
+    const embeddedFamilies = [{"Cross":"BK1_H","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"n_pairs":28,"mean_kinship":0.11700457214285714,"sd_kinship":0.057264579120269284},{"Cross":"BK1_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":14,"n":14,"n_pairs":91,"mean_kinship":0.17451969230769232,"sd_kinship":0.03035017148283691},{"Cross":"H_L","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.16175075,"sd_kinship":0.030465898278356128},{"Cross":"J1_L","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.10636548111111112,"sd_kinship":0.04860974305128244},{"Cross":"L_C1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"n_pairs":21,"mean_kinship":0.17012014285714286,"sd_kinship":0.04130116725745862},{"Cross":"L_FY1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"n_pairs":28,"mean_kinship":-0.404706475,"sd_kinship":0.4039000209192925},{"Cross":"L_J1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":14,"n":14,"n_pairs":91,"mean_kinship":0.18698896703296702,"sd_kinship":0.030904736939487143},{"Cross":"L_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":12,"n":12,"n_pairs":66,"mean_kinship":-0.0541870003030303,"sd_kinship":0.43016125871495947},{"Cross":"L_YY1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.07456016972222222,"sd_kinship":0.05301554721111208},{"Cross":"M_H","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.13555768055555556,"sd_kinship":0.0542105661202886},{"Cross":"M_J1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"n_pairs":21,"mean_kinship":0.214214,"sd_kinship":0.045014202473219495},{"Cross":"M_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"n_pairs":28,"mean_kinship":0.10277515714285715,"sd_kinship":0.06069149146111332},{"Cross":"M_SZ1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.10573865,"sd_kinship":0.04945481291399251},{"Cross":"M_WYS1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":6,"n":6,"n_pairs":15,"mean_kinship":0.14771778666666666,"sd_kinship":0.0630958288588179},{"Cross":"N1_H","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.06195627222222222,"sd_kinship":0.04047145061745986},{"Cross":"N1_J1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"n_pairs":21,"mean_kinship":0.1942814761904762,"sd_kinship":0.019161712143279493},{"Cross":"N1_S","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"Yes","n_samples":11,"n":11,"n_pairs":55,"mean_kinship":0.08217604363636363,"sd_kinship":0.09899130384826696},{"Cross":"N1_SN1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":9,"n":9,"n_pairs":36,"mean_kinship":0.11115681111111111,"sd_kinship":0.04059557228174224},{"Cross":"N1_SZ1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":5,"n":5,"n_pairs":10,"mean_kinship":0.09546412,"sd_kinship":0.0586931468102405},{"Cross":"S_BK1","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":12,"n":12,"n_pairs":66,"mean_kinship":0.14533112424242425,"sd_kinship":0.05453373019021717},{"Cross":"S_L","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":14,"n":14,"n_pairs":91,"mean_kinship":0.0541456864945055,"sd_kinship":0.0649773469084692},{"Cross":"S_N1","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"Yes","n_samples":15,"n":15,"n_pairs":105,"mean_kinship":0.15043202476190476,"sd_kinship":0.0752078902470536},{"Cross":"S_Z1","Maternal_Species":"Liriodendron_chinense","Paternal_Species":"Liriodendron_tulipifera","Reciprocal_Cross_Flag":"No","n_samples":8,"n":8,"n_pairs":28,"mean_kinship":0.11379304285714285,"sd_kinship":0.058575919105237094},{"Cross":"Z1_FY1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"n_pairs":21,"mean_kinship":-0.06381616238095238,"sd_kinship":0.11279058505079499},{"Cross":"Z1_WYS1","Maternal_Species":"Liriodendron_tulipifera","Paternal_Species":"Liriodendron_chinense","Reciprocal_Cross_Flag":"No","n_samples":7,"n":7,"n_pairs":21,"mean_kinship":0.07290405238095238,"sd_kinship":0.12676981504511087}];
 
-    const embeddedFst = [{"Pop1":"BK1_H","Pop2":"BK1_S","Weighted_Fst":0.10639,"Mean_Fst":0.074575},{"Pop1":"BK1_H","Pop2":"H_L","Weighted_Fst":0.041626,"Mean_Fst":0.035405},{"Pop1":"BK1_H","Pop2":"J1_L","Weighted_Fst":0.10493,"Mean_Fst":0.077969},{"Pop1":"BK1_H","Pop2":"L_C1","Weighted_Fst":0.10443,"Mean_Fst":0.076552},{"Pop1":"BK1_H","Pop2":"L_FY1","Weighted_Fst":0.12068,"Mean_Fst":0.082182},{"Pop1":"BK1_H","Pop2":"L_J1","Weighted_Fst":0.10238,"Mean_Fst":0.084841},{"Pop1":"BK1_H","Pop2":"L_S","Weighted_Fst":0.10942,"Mean_Fst":0.079154},{"Pop1":"BK1_H","Pop2":"L_YY1","Weighted_Fst":0.16678,"Mean_Fst":0.11349},{"Pop1":"BK1_H","Pop2":"M_H","Weighted_Fst":0.039242,"Mean_Fst":0.031954},{"Pop1":"BK1_H","Pop2":"M_J1","Weighted_Fst":0.10308,"Mean_Fst":0.079168},{"Pop1":"BK1_H","Pop2":"M_S","Weighted_Fst":0.11179,"Mean_Fst":0.079715},{"Pop1":"BK1_H","Pop2":"M_SZ1","Weighted_Fst":0.16003,"Mean_Fst":0.11228},{"Pop1":"BK1_H","Pop2":"M_WYS1","Weighted_Fst":0.091221,"Mean_Fst":0.067216},{"Pop1":"BK1_H","Pop2":"N1_H","Weighted_Fst":0.045802,"Mean_Fst":0.03741},{"Pop1":"BK1_H","Pop2":"N1_J1","Weighted_Fst":0.089633,"Mean_Fst":0.06917},{"Pop1":"BK1_H","Pop2":"N1_S","Weighted_Fst":0.10901,"Mean_Fst":0.07902},{"Pop1":"BK1_H","Pop2":"N1_SN1","Weighted_Fst":0.14781,"Mean_Fst":0.10448},{"Pop1":"BK1_H","Pop2":"N1_SZ1","Weighted_Fst":0.11613,"Mean_Fst":0.084142},{"Pop1":"BK1_H","Pop2":"S_BK1","Weighted_Fst":0.11412,"Mean_Fst":0.081122},{"Pop1":"BK1_H","Pop2":"S_L","Weighted_Fst":0.056491,"Mean_Fst":0.044104},{"Pop1":"BK1_H","Pop2":"S_N1","Weighted_Fst":0.10643,"Mean_Fst":0.078214},{"Pop1":"BK1_H","Pop2":"S_Z1","Weighted_Fst":0.10347,"Mean_Fst":0.070465},{"Pop1":"BK1_H","Pop2":"Z1_FY1","Weighted_Fst":0.13885,"Mean_Fst":0.095704},{"Pop1":"BK1_H","Pop2":"Z1_WYS1","Weighted_Fst":0.091192,"Mean_Fst":0.066258},{"Pop1":"BK1_S","Pop2":"H_L","Weighted_Fst":0.15101,"Mean_Fst":0.11345},{"Pop1":"BK1_S","Pop2":"J1_L","Weighted_Fst":0.14977,"Mean_Fst":0.10945},{"Pop1":"BK1_S","Pop2":"L_C1","Weighted_Fst":0.16153,"Mean_Fst":0.11805},{"Pop1":"BK1_S","Pop2":"L_FY1","Weighted_Fst":0.15151,"Mean_Fst":0.11289},{"Pop1":"BK1_S","Pop2":"L_J1","Weighted_Fst":0.15673,"Mean_Fst":0.11462},{"Pop1":"BK1_S","Pop2":"L_S","Weighted_Fst":0.044369,"Mean_Fst":0.038574},{"Pop1":"BK1_S","Pop2":"L_YY1","Weighted_Fst":0.19429,"Mean_Fst":0.13526},{"Pop1":"BK1_S","Pop2":"M_H","Weighted_Fst":0.14255,"Mean_Fst":0.10638},{"Pop1":"BK1_S","Pop2":"M_J1","Weighted_Fst":0.16115,"Mean_Fst":0.12129},{"Pop1":"BK1_S","Pop2":"M_S","Weighted_Fst":0.085678,"Mean_Fst":0.072631},{"Pop1":"BK1_S","Pop2":"M_SZ1","Weighted_Fst":0.18817,"Mean_Fst":0.13429},{"Pop1":"BK1_S","Pop2":"M_WYS1","Weighted_Fst":0.11724,"Mean_Fst":0.098657},{"Pop1":"BK1_S","Pop2":"N1_H","Weighted_Fst":0.12546,"Mean_Fst":0.096604},{"Pop1":"BK1_S","Pop2":"N1_J1","Weighted_Fst":0.15255,"Mean_Fst":0.11424},{"Pop1":"BK1_S","Pop2":"N1_S","Weighted_Fst":0.049679,"Mean_Fst":0.044548},{"Pop1":"BK1_S","Pop2":"N1_SN1","Weighted_Fst":0.18098,"Mean_Fst":0.12901},{"Pop1":"BK1_S","Pop2":"N1_SZ1","Weighted_Fst":0.15838,"Mean_Fst":0.1249},{"Pop1":"BK1_S","Pop2":"S_BK1","Weighted_Fst":0.037703,"Mean_Fst":0.033531},{"Pop1":"BK1_S","Pop2":"S_L","Weighted_Fst":0.06241,"Mean_Fst":0.052741},{"Pop1":"BK1_S","Pop2":"S_N1","Weighted_Fst":0.040237,"Mean_Fst":0.035439},{"Pop1":"BK1_S","Pop2":"S_Z1","Weighted_Fst":0.033469,"Mean_Fst":0.032567},{"Pop1":"BK1_S","Pop2":"Z1_FY1","Weighted_Fst":0.18189,"Mean_Fst":0.13228},{"Pop1":"BK1_S","Pop2":"Z1_WYS1","Weighted_Fst":0.13803,"Mean_Fst":0.10405},{"Pop1":"H_L","Pop2":"J1_L","Weighted_Fst":0.081912,"Mean_Fst":0.057973},{"Pop1":"H_L","Pop2":"L_C1","Weighted_Fst":0.081195,"Mean_Fst":0.056477},{"Pop1":"H_L","Pop2":"L_FY1","Weighted_Fst":0.10371,"Mean_Fst":0.071836},{"Pop1":"H_L","Pop2":"L_J1","Weighted_Fst":0.084432,"Mean_Fst":0.062426},{"Pop1":"H_L","Pop2":"L_S","Weighted_Fst":0.088949,"Mean_Fst":0.059997},{"Pop1":"H_L","Pop2":"L_YY1","Weighted_Fst":0.14505,"Mean_Fst":0.095461},{"Pop1":"H_L","Pop2":"M_H","Weighted_Fst":0.045849,"Mean_Fst":0.038603},{"Pop1":"H_L","Pop2":"M_J1","Weighted_Fst":0.12819,"Mean_Fst":0.098539},{"Pop1":"H_L","Pop2":"M_S","Weighted_Fst":0.12624,"Mean_Fst":0.092863},{"Pop1":"H_L","Pop2":"M_SZ1","Weighted_Fst":0.17348,"Mean_Fst":0.12491},{"Pop1":"H_L","Pop2":"M_WYS1","Weighted_Fst":0.10769,"Mean_Fst":0.083655},{"Pop1":"H_L","Pop2":"N1_H","Weighted_Fst":0.065462,"Mean_Fst":0.054377},{"Pop1":"H_L","Pop2":"N1_J1","Weighted_Fst":0.12285,"Mean_Fst":0.09457},{"Pop1":"H_L","Pop2":"N1_S","Weighted_Fst":0.13089,"Mean_Fst":0.095674},{"Pop1":"H_L","Pop2":"N1_SN1","Weighted_Fst":0.16841,"Mean_Fst":0.12178},{"Pop1":"H_L","Pop2":"N1_SZ1","Weighted_Fst":0.14218,"Mean_Fst":0.1086},{"Pop1":"H_L","Pop2":"S_BK1","Weighted_Fst":0.13206,"Mean_Fst":0.09442},{"Pop1":"H_L","Pop2":"S_L","Weighted_Fst":0.034594,"Mean_Fst":0.023605},{"Pop1":"H_L","Pop2":"S_N1","Weighted_Fst":0.12266,"Mean_Fst":0.090629},{"Pop1":"H_L","Pop2":"S_Z1","Weighted_Fst":0.11899,"Mean_Fst":0.085209},{"Pop1":"H_L","Pop2":"Z1_FY1","Weighted_Fst":0.156,"Mean_Fst":0.11228},{"Pop1":"H_L","Pop2":"Z1_WYS1","Weighted_Fst":0.11073,"Mean_Fst":0.084159},{"Pop1":"J1_L","Pop2":"L_C1","Weighted_Fst":0.066923,"Mean_Fst":0.04454},{"Pop1":"J1_L","Pop2":"L_FY1","Weighted_Fst":0.10087,"Mean_Fst":0.067101},{"Pop1":"J1_L","Pop2":"L_J1","Weighted_Fst":0.071573,"Mean_Fst":0.052557},{"Pop1":"J1_L","Pop2":"L_S","Weighted_Fst":0.08586,"Mean_Fst":0.055778},{"Pop1":"J1_L","Pop2":"L_YY1","Weighted_Fst":0.13888,"Mean_Fst":0.088663},{"Pop1":"J1_L","Pop2":"M_H","Weighted_Fst":0.10992,"Mean_Fst":0.082387},{"Pop1":"J1_L","Pop2":"M_J1","Weighted_Fst":0.11716,"Mean_Fst":0.089059},{"Pop1":"J1_L","Pop2":"M_S","Weighted_Fst":0.12474,"Mean_Fst":0.089197},{"Pop1":"J1_L","Pop2":"M_SZ1","Weighted_Fst":0.16768,"Mean_Fst":0.11804},{"Pop1":"J1_L","Pop2":"M_WYS1","Weighted_Fst":0.095065,"Mean_Fst":0.073161},{"Pop1":"J1_L","Pop2":"N1_H","Weighted_Fst":0.091767,"Mean_Fst":0.07075},{"Pop1":"J1_L","Pop2":"N1_J1","Weighted_Fst":0.11024,"Mean_Fst":0.084059},{"Pop1":"J1_L","Pop2":"N1_S","Weighted_Fst":0.12829,"Mean_Fst":0.091369},{"Pop1":"J1_L","Pop2":"N1_SN1","Weighted_Fst":0.16249,"Mean_Fst":0.11486},{"Pop1":"J1_L","Pop2":"N1_SZ1","Weighted_Fst":0.13399,"Mean_Fst":0.099834},{"Pop1":"J1_L","Pop2":"S_BK1","Weighted_Fst":0.13039,"Mean_Fst":0.090784},{"Pop1":"J1_L","Pop2":"S_L","Weighted_Fst":0.059813,"Mean_Fst":0.039983},{"Pop1":"J1_L","Pop2":"S_N1","Weighted_Fst":0.11963,"Mean_Fst":0.086387},{"Pop1":"J1_L","Pop2":"S_Z1","Weighted_Fst":0.11589,"Mean_Fst":0.080634},{"Pop1":"J1_L","Pop2":"Z1_FY1","Weighted_Fst":0.15262,"Mean_Fst":0.10723},{"Pop1":"J1_L","Pop2":"Z1_WYS1","Weighted_Fst":0.096485,"Mean_Fst":0.07237},{"Pop1":"L_C1","Pop2":"L_FY1","Weighted_Fst":0.10604,"Mean_Fst":0.067923},{"Pop1":"L_C1","Pop2":"L_J1","Weighted_Fst":0.082,"Mean_Fst":0.057489},{"Pop1":"L_C1","Pop2":"L_S","Weighted_Fst":0.096549,"Mean_Fst":0.059947},{"Pop1":"L_C1","Pop2":"L_YY1","Weighted_Fst":0.15259,"Mean_Fst":0.096534},{"Pop1":"L_C1","Pop2":"M_H","Weighted_Fst":0.11042,"Mean_Fst":0.081889},{"Pop1":"L_C1","Pop2":"M_J1","Weighted_Fst":0.1262,"Mean_Fst":0.094641},{"Pop1":"L_C1","Pop2":"M_S","Weighted_Fst":0.13788,"Mean_Fst":0.095634},{"Pop1":"L_C1","Pop2":"M_SZ1","Weighted_Fst":0.17927,"Mean_Fst":0.12542},{"Pop1":"L_C1","Pop2":"M_WYS1","Weighted_Fst":0.10163,"Mean_Fst":0.074169},{"Pop1":"L_C1","Pop2":"N1_H","Weighted_Fst":0.095845,"Mean_Fst":0.072328},{"Pop1":"L_C1","Pop2":"N1_J1","Weighted_Fst":0.12152,"Mean_Fst":0.091195},{"Pop1":"L_C1","Pop2":"N1_S","Weighted_Fst":0.13932,"Mean_Fst":0.097197},{"Pop1":"L_C1","Pop2":"N1_SN1","Weighted_Fst":0.17497,"Mean_Fst":0.12285},{"Pop1":"L_C1","Pop2":"N1_SZ1","Weighted_Fst":0.145,"Mean_Fst":0.10509},{"Pop1":"L_C1","Pop2":"S_BK1","Weighted_Fst":0.14127,"Mean_Fst":0.096583},{"Pop1":"L_C1","Pop2":"S_L","Weighted_Fst":0.064565,"Mean_Fst":0.039654},{"Pop1":"L_C1","Pop2":"S_N1","Weighted_Fst":0.13147,"Mean_Fst":0.092588},{"Pop1":"L_C1","Pop2":"S_Z1","Weighted_Fst":0.11923,"Mean_Fst":0.082604},{"Pop1":"L_C1","Pop2":"Z1_FY1","Weighted_Fst":0.16224,"Mean_Fst":0.11285},{"Pop1":"L_C1","Pop2":"Z1_WYS1","Weighted_Fst":0.099958,"Mean_Fst":0.072836},{"Pop1":"L_FY1","Pop2":"L_J1","Weighted_Fst":0.1039,"Mean_Fst":0.077678},{"Pop1":"L_FY1","Pop2":"L_S","Weighted_Fst":0.080699,"Mean_Fst":0.054789},{"Pop1":"L_FY1","Pop2":"L_YY1","Weighted_Fst":0.15299,"Mean_Fst":0.097264},{"Pop1":"L_FY1","Pop2":"M_H","Weighted_Fst":0.12801,"Mean_Fst":0.088819},{"Pop1":"L_FY1","Pop2":"M_J1","Weighted_Fst":0.13292,"Mean_Fst":0.092697},{"Pop1":"L_FY1","Pop2":"M_S","Weighted_Fst":0.12954,"Mean_Fst":0.087748},{"Pop1":"L_FY1","Pop2":"M_SZ1","Weighted_Fst":0.17574,"Mean_Fst":0.11871},{"Pop1":"L_FY1","Pop2":"M_WYS1","Weighted_Fst":0.1002,"Mean_Fst":0.06727},{"Pop1":"L_FY1","Pop2":"N1_H","Weighted_Fst":0.10892,"Mean_Fst":0.075504},{"Pop1":"L_FY1","Pop2":"N1_J1","Weighted_Fst":0.12723,"Mean_Fst":0.088477},{"Pop1":"L_FY1","Pop2":"N1_S","Weighted_Fst":0.13364,"Mean_Fst":0.092929},{"Pop1":"L_FY1","Pop2":"N1_SN1","Weighted_Fst":0.17042,"Mean_Fst":0.11546},{"Pop1":"L_FY1","Pop2":"N1_SZ1","Weighted_Fst":0.13398,"Mean_Fst":0.088295},{"Pop1":"L_FY1","Pop2":"S_BK1","Weighted_Fst":0.133,"Mean_Fst":0.092253},{"Pop1":"L_FY1","Pop2":"S_L","Weighted_Fst":0.080601,"Mean_Fst":0.052872},{"Pop1":"L_FY1","Pop2":"S_N1","Weighted_Fst":0.12554,"Mean_Fst":0.090379},{"Pop1":"L_FY1","Pop2":"S_Z1","Weighted_Fst":0.11907,"Mean_Fst":0.078633},{"Pop1":"L_FY1","Pop2":"Z1_FY1","Weighted_Fst":0.034836,"Mean_Fst":0.018913},{"Pop1":"L_FY1","Pop2":"Z1_WYS1","Weighted_Fst":0.089531,"Mean_Fst":0.06154},{"Pop1":"L_J1","Pop2":"L_S","Weighted_Fst":0.094526,"Mean_Fst":0.064734},{"Pop1":"L_J1","Pop2":"L_YY1","Weighted_Fst":0.14836,"Mean_Fst":0.098698},{"Pop1":"L_J1","Pop2":"M_H","Weighted_Fst":0.11584,"Mean_Fst":0.092008},{"Pop1":"L_J1","Pop2":"M_J1","Weighted_Fst":0.058127,"Mean_Fst":0.053204},{"Pop1":"L_J1","Pop2":"M_S","Weighted_Fst":0.13355,"Mean_Fst":0.10226},{"Pop1":"L_J1","Pop2":"M_SZ1","Weighted_Fst":0.17406,"Mean_Fst":0.12826},{"Pop1":"L_J1","Pop2":"M_WYS1","Weighted_Fst":0.099485,"Mean_Fst":0.087466},{"Pop1":"L_J1","Pop2":"N1_H","Weighted_Fst":0.096274,"Mean_Fst":0.080869},{"Pop1":"L_J1","Pop2":"N1_J1","Weighted_Fst":0.048974,"Mean_Fst":0.045523},{"Pop1":"L_J1","Pop2":"N1_S","Weighted_Fst":0.13757,"Mean_Fst":0.10203},{"Pop1":"L_J1","Pop2":"N1_SN1","Weighted_Fst":0.17104,"Mean_Fst":0.12609},{"Pop1":"L_J1","Pop2":"N1_SZ1","Weighted_Fst":0.13157,"Mean_Fst":0.11152},{"Pop1":"L_J1","Pop2":"S_BK1","Weighted_Fst":0.13288,"Mean_Fst":0.097457},{"Pop1":"L_J1","Pop2":"S_L","Weighted_Fst":0.066762,"Mean_Fst":0.048757},{"Pop1":"L_J1","Pop2":"S_N1","Weighted_Fst":0.11896,"Mean_Fst":0.090025},{"Pop1":"L_J1","Pop2":"S_Z1","Weighted_Fst":0.12552,"Mean_Fst":0.094095},{"Pop1":"L_J1","Pop2":"Z1_FY1","Weighted_Fst":0.15592,"Mean_Fst":0.11859},{"Pop1":"L_J1","Pop2":"Z1_WYS1","Weighted_Fst":0.099513,"Mean_Fst":0.08306},{"Pop1":"L_S","Pop2":"L_YY1","Weighted_Fst":0.13659,"Mean_Fst":0.08409},{"Pop1":"L_S","Pop2":"M_H","Weighted_Fst":0.11452,"Mean_Fst":0.083821},{"Pop1":"L_S","Pop2":"M_J1","Weighted_Fst":0.13003,"Mean_Fst":0.093471},{"Pop1":"L_S","Pop2":"M_S","Weighted_Fst":0.069392,"Mean_Fst":0.053624},{"Pop1":"L_S","Pop2":"M_SZ1","Weighted_Fst":0.16231,"Mean_Fst":0.11134},{"Pop1":"L_S","Pop2":"M_WYS1","Weighted_Fst":0.089514,"Mean_Fst":0.069741},{"Pop1":"L_S","Pop2":"N1_H","Weighted_Fst":0.10061,"Mean_Fst":0.075753},{"Pop1":"L_S","Pop2":"N1_J1","Weighted_Fst":0.12354,"Mean_Fst":0.088864},{"Pop1":"L_S","Pop2":"N1_S","Weighted_Fst":0.045379,"Mean_Fst":0.036365},{"Pop1":"L_S","Pop2":"N1_SN1","Weighted_Fst":0.15704,"Mean_Fst":0.1081},{"Pop1":"L_S","Pop2":"N1_SZ1","Weighted_Fst":0.12877,"Mean_Fst":0.094096},{"Pop1":"L_S","Pop2":"S_BK1","Weighted_Fst":0.035587,"Mean_Fst":0.028275},{"Pop1":"L_S","Pop2":"S_L","Weighted_Fst":0.012501,"Mean_Fst":0.01016},{"Pop1":"L_S","Pop2":"S_N1","Weighted_Fst":0.031839,"Mean_Fst":0.026674},{"Pop1":"L_S","Pop2":"S_Z1","Weighted_Fst":0.024515,"Mean_Fst":0.018819},{"Pop1":"L_S","Pop2":"Z1_FY1","Weighted_Fst":0.14471,"Mean_Fst":0.10046},{"Pop1":"L_S","Pop2":"Z1_WYS1","Weighted_Fst":0.10856,"Mean_Fst":0.078306},{"Pop1":"L_YY1","Pop2":"M_H","Weighted_Fst":0.17121,"Mean_Fst":0.11735},{"Pop1":"L_YY1","Pop2":"M_J1","Weighted_Fst":0.18525,"Mean_Fst":0.12999},{"Pop1":"L_YY1","Pop2":"M_S","Weighted_Fst":0.17196,"Mean_Fst":0.11576},{"Pop1":"L_YY1","Pop2":"M_SZ1","Weighted_Fst":0.15698,"Mean_Fst":0.11267},{"Pop1":"L_YY1","Pop2":"M_WYS1","Weighted_Fst":0.16037,"Mean_Fst":0.11125},{"Pop1":"L_YY1","Pop2":"N1_H","Weighted_Fst":0.15606,"Mean_Fst":0.10795},{"Pop1":"L_YY1","Pop2":"N1_J1","Weighted_Fst":0.17983,"Mean_Fst":0.12601},{"Pop1":"L_YY1","Pop2":"N1_S","Weighted_Fst":0.16503,"Mean_Fst":0.11326},{"Pop1":"L_YY1","Pop2":"N1_SN1","Weighted_Fst":0.15239,"Mean_Fst":0.1098},{"Pop1":"L_YY1","Pop2":"N1_SZ1","Weighted_Fst":0.13709,"Mean_Fst":0.10158},{"Pop1":"L_YY1","Pop2":"S_BK1","Weighted_Fst":0.17707,"Mean_Fst":0.1162},{"Pop1":"L_YY1","Pop2":"S_L","Weighted_Fst":0.1193,"Mean_Fst":0.072941},{"Pop1":"L_YY1","Pop2":"S_N1","Weighted_Fst":0.16883,"Mean_Fst":0.1137},{"Pop1":"L_YY1","Pop2":"S_Z1","Weighted_Fst":0.16578,"Mean_Fst":0.10827},{"Pop1":"L_YY1","Pop2":"Z1_FY1","Weighted_Fst":0.20219,"Mean_Fst":0.13649},{"Pop1":"L_YY1","Pop2":"Z1_WYS1","Weighted_Fst":0.16587,"Mean_Fst":0.11342},{"Pop1":"M_H","Pop2":"M_J1","Weighted_Fst":0.071995,"Mean_Fst":0.04804},{"Pop1":"M_H","Pop2":"M_S","Weighted_Fst":0.079211,"Mean_Fst":0.051782},{"Pop1":"M_H","Pop2":"M_SZ1","Weighted_Fst":0.12468,"Mean_Fst":0.081882},{"Pop1":"M_H","Pop2":"M_WYS1","Weighted_Fst":0.058915,"Mean_Fst":0.040096},{"Pop1":"M_H","Pop2":"N1_H","Weighted_Fst":0.058948,"Mean_Fst":0.047755},{"Pop1":"M_H","Pop2":"N1_J1","Weighted_Fst":0.11196,"Mean_Fst":0.084071},{"Pop1":"M_H","Pop2":"N1_S","Weighted_Fst":0.12186,"Mean_Fst":0.08825},{"Pop1":"M_H","Pop2":"N1_SN1","Weighted_Fst":0.15857,"Mean_Fst":0.11244},{"Pop1":"M_H","Pop2":"N1_SZ1","Weighted_Fst":0.13071,"Mean_Fst":0.096294},{"Pop1":"M_H","Pop2":"S_BK1","Weighted_Fst":0.12266,"Mean_Fst":0.087114},{"Pop1":"M_H","Pop2":"S_L","Weighted_Fst":0.06495,"Mean_Fst":0.050373},{"Pop1":"M_H","Pop2":"S_N1","Weighted_Fst":0.11943,"Mean_Fst":0.087591},{"Pop1":"M_H","Pop2":"S_Z1","Weighted_Fst":0.11451,"Mean_Fst":0.079866},{"Pop1":"M_H","Pop2":"Z1_FY1","Weighted_Fst":0.14691,"Mean_Fst":0.10288},{"Pop1":"M_H","Pop2":"Z1_WYS1","Weighted_Fst":0.099429,"Mean_Fst":0.074129},{"Pop1":"M_J1","Pop2":"M_S","Weighted_Fst":0.095377,"Mean_Fst":0.061997},{"Pop1":"M_J1","Pop2":"M_SZ1","Weighted_Fst":0.1323,"Mean_Fst":0.088558},{"Pop1":"M_J1","Pop2":"M_WYS1","Weighted_Fst":0.060754,"Mean_Fst":0.04159},{"Pop1":"M_J1","Pop2":"N1_H","Weighted_Fst":0.098423,"Mean_Fst":0.075672},{"Pop1":"M_J1","Pop2":"N1_J1","Weighted_Fst":0.054039,"Mean_Fst":0.04712},{"Pop1":"M_J1","Pop2":"N1_S","Weighted_Fst":0.13959,"Mean_Fst":0.10031},{"Pop1":"M_J1","Pop2":"N1_SN1","Weighted_Fst":0.17395,"Mean_Fst":0.12581},{"Pop1":"M_J1","Pop2":"N1_SZ1","Weighted_Fst":0.13328,"Mean_Fst":0.10218},{"Pop1":"M_J1","Pop2":"S_BK1","Weighted_Fst":0.1356,"Mean_Fst":0.097149},{"Pop1":"M_J1","Pop2":"S_L","Weighted_Fst":0.10034,"Mean_Fst":0.073585},{"Pop1":"M_J1","Pop2":"S_N1","Weighted_Fst":0.12731,"Mean_Fst":0.094485},{"Pop1":"M_J1","Pop2":"S_Z1","Weighted_Fst":0.13271,"Mean_Fst":0.092168},{"Pop1":"M_J1","Pop2":"Z1_FY1","Weighted_Fst":0.15592,"Mean_Fst":0.11189},{"Pop1":"M_J1","Pop2":"Z1_WYS1","Weighted_Fst":0.10339,"Mean_Fst":0.077942},{"Pop1":"M_S","Pop2":"M_SZ1","Weighted_Fst":0.12622,"Mean_Fst":0.080889},{"Pop1":"M_S","Pop2":"M_WYS1","Weighted_Fst":0.061557,"Mean_Fst":0.040028},{"Pop1":"M_S","Pop2":"N1_H","Weighted_Fst":0.10055,"Mean_Fst":0.074264},{"Pop1":"M_S","Pop2":"N1_J1","Weighted_Fst":0.1298,"Mean_Fst":0.093407},{"Pop1":"M_S","Pop2":"N1_S","Weighted_Fst":0.075983,"Mean_Fst":0.059147},{"Pop1":"M_S","Pop2":"N1_SN1","Weighted_Fst":0.16023,"Mean_Fst":0.1114},{"Pop1":"M_S","Pop2":"N1_SZ1","Weighted_Fst":0.13267,"Mean_Fst":0.093722},{"Pop1":"M_S","Pop2":"S_BK1","Weighted_Fst":0.071428,"Mean_Fst":0.054941},{"Pop1":"M_S","Pop2":"S_L","Weighted_Fst":0.065887,"Mean_Fst":0.050793},{"Pop1":"M_S","Pop2":"S_N1","Weighted_Fst":0.071979,"Mean_Fst":0.057328},{"Pop1":"M_S","Pop2":"S_Z1","Weighted_Fst":0.063903,"Mean_Fst":0.04705},{"Pop1":"M_S","Pop2":"Z1_FY1","Weighted_Fst":0.1598,"Mean_Fst":0.10834},{"Pop1":"M_S","Pop2":"Z1_WYS1","Weighted_Fst":0.11384,"Mean_Fst":0.080048},{"Pop1":"M_SZ1","Pop2":"M_WYS1","Weighted_Fst":0.11499,"Mean_Fst":0.076605},{"Pop1":"M_SZ1","Pop2":"N1_H","Weighted_Fst":0.14899,"Mean_Fst":0.1065},{"Pop1":"M_SZ1","Pop2":"N1_J1","Weighted_Fst":0.1717,"Mean_Fst":0.12386},{"Pop1":"M_SZ1","Pop2":"N1_S","Weighted_Fst":0.15975,"Mean_Fst":0.1124},{"Pop1":"M_SZ1","Pop2":"N1_SN1","Weighted_Fst":0.1502,"Mean_Fst":0.11012},{"Pop1":"M_SZ1","Pop2":"N1_SZ1","Weighted_Fst":0.06323,"Mean_Fst":0.052631},{"Pop1":"M_SZ1","Pop2":"S_BK1","Weighted_Fst":0.17033,"Mean_Fst":0.11491},{"Pop1":"M_SZ1","Pop2":"S_L","Weighted_Fst":0.14274,"Mean_Fst":0.098406},{"Pop1":"M_SZ1","Pop2":"S_N1","Weighted_Fst":0.16758,"Mean_Fst":0.11548},{"Pop1":"M_SZ1","Pop2":"S_Z1","Weighted_Fst":0.16346,"Mean_Fst":0.10954},{"Pop1":"M_SZ1","Pop2":"Z1_FY1","Weighted_Fst":0.19622,"Mean_Fst":0.13547},{"Pop1":"M_SZ1","Pop2":"Z1_WYS1","Weighted_Fst":0.15757,"Mean_Fst":0.1108},{"Pop1":"M_WYS1","Pop2":"N1_H","Weighted_Fst":0.051427,"Mean_Fst":0.042215},{"Pop1":"M_WYS1","Pop2":"N1_J1","Weighted_Fst":0.09109,"Mean_Fst":0.069482},{"Pop1":"M_WYS1","Pop2":"N1_S","Weighted_Fst":0.092354,"Mean_Fst":0.071784},{"Pop1":"M_WYS1","Pop2":"N1_SN1","Weighted_Fst":0.14244,"Mean_Fst":0.10295},{"Pop1":"M_WYS1","Pop2":"N1_SZ1","Weighted_Fst":0.10922,"Mean_Fst":0.075562},{"Pop1":"M_WYS1","Pop2":"S_BK1","Weighted_Fst":0.09641,"Mean_Fst":0.074046},{"Pop1":"M_WYS1","Pop2":"S_L","Weighted_Fst":0.061513,"Mean_Fst":0.050195},{"Pop1":"M_WYS1","Pop2":"S_N1","Weighted_Fst":0.088621,"Mean_Fst":0.071588},{"Pop1":"M_WYS1","Pop2":"S_Z1","Weighted_Fst":0.087782,"Mean_Fst":0.062382},{"Pop1":"M_WYS1","Pop2":"Z1_FY1","Weighted_Fst":0.12159,"Mean_Fst":0.084292},{"Pop1":"M_WYS1","Pop2":"Z1_WYS1","Weighted_Fst":0.031942,"Mean_Fst":0.024694},{"Pop1":"N1_H","Pop2":"N1_J1","Weighted_Fst":0.047379,"Mean_Fst":0.03281},{"Pop1":"N1_H","Pop2":"N1_S","Weighted_Fst":0.065757,"Mean_Fst":0.04691},{"Pop1":"N1_H","Pop2":"N1_SN1","Weighted_Fst":0.10456,"Mean_Fst":0.071007},{"Pop1":"N1_H","Pop2":"N1_SZ1","Weighted_Fst":0.06994,"Mean_Fst":0.047719},{"Pop1":"N1_H","Pop2":"S_BK1","Weighted_Fst":0.1004,"Mean_Fst":0.074295},{"Pop1":"N1_H","Pop2":"S_L","Weighted_Fst":0.056826,"Mean_Fst":0.045668},{"Pop1":"N1_H","Pop2":"S_N1","Weighted_Fst":0.067706,"Mean_Fst":0.048491},{"Pop1":"N1_H","Pop2":"S_Z1","Weighted_Fst":0.091934,"Mean_Fst":0.065251},{"Pop1":"N1_H","Pop2":"Z1_FY1","Weighted_Fst":0.12249,"Mean_Fst":0.085499},{"Pop1":"N1_H","Pop2":"Z1_WYS1","Weighted_Fst":0.052177,"Mean_Fst":0.041456},{"Pop1":"N1_J1","Pop2":"N1_S","Weighted_Fst":0.093151,"Mean_Fst":0.060598},{"Pop1":"N1_J1","Pop2":"N1_SN1","Weighted_Fst":0.1303,"Mean_Fst":0.087832},{"Pop1":"N1_J1","Pop2":"N1_SZ1","Weighted_Fst":0.08519,"Mean_Fst":0.061656},{"Pop1":"N1_J1","Pop2":"S_BK1","Weighted_Fst":0.12139,"Mean_Fst":0.086942},{"Pop1":"N1_J1","Pop2":"S_L","Weighted_Fst":0.093599,"Mean_Fst":0.068608},{"Pop1":"N1_J1","Pop2":"S_N1","Weighted_Fst":0.08451,"Mean_Fst":0.054073},{"Pop1":"N1_J1","Pop2":"S_Z1","Weighted_Fst":0.12059,"Mean_Fst":0.08267},{"Pop1":"N1_J1","Pop2":"Z1_FY1","Weighted_Fst":0.14631,"Mean_Fst":0.10444},{"Pop1":"N1_J1","Pop2":"Z1_WYS1","Weighted_Fst":0.091075,"Mean_Fst":0.068522},{"Pop1":"N1_S","Pop2":"N1_SN1","Weighted_Fst":0.098797,"Mean_Fst":0.066879},{"Pop1":"N1_S","Pop2":"N1_SZ1","Weighted_Fst":0.088613,"Mean_Fst":0.060332},{"Pop1":"N1_S","Pop2":"S_BK1","Weighted_Fst":0.033108,"Mean_Fst":0.028207},{"Pop1":"N1_S","Pop2":"S_L","Weighted_Fst":0.052912,"Mean_Fst":0.043431},{"Pop1":"N1_S","Pop2":"S_N1","Weighted_Fst":0.0042835,"Mean_Fst":0.0039172},{"Pop1":"N1_S","Pop2":"S_Z1","Weighted_Fst":0.02852,"Mean_Fst":0.023984},{"Pop1":"N1_S","Pop2":"Z1_FY1","Weighted_Fst":0.15919,"Mean_Fst":0.10865},{"Pop1":"N1_S","Pop2":"Z1_WYS1","Weighted_Fst":0.11312,"Mean_Fst":0.080935},{"Pop1":"N1_SN1","Pop2":"N1_SZ1","Weighted_Fst":0.087541,"Mean_Fst":0.062415},{"Pop1":"N1_SN1","Pop2":"S_BK1","Weighted_Fst":0.15917,"Mean_Fst":0.10789},{"Pop1":"N1_SN1","Pop2":"S_L","Weighted_Fst":0.13717,"Mean_Fst":0.094877},{"Pop1":"N1_SN1","Pop2":"S_N1","Weighted_Fst":0.12974,"Mean_Fst":0.082487},{"Pop1":"N1_SN1","Pop2":"S_Z1","Weighted_Fst":0.15367,"Mean_Fst":0.10249},{"Pop1":"N1_SN1","Pop2":"Z1_FY1","Weighted_Fst":0.18675,"Mean_Fst":0.12879},{"Pop1":"N1_SN1","Pop2":"Z1_WYS1","Weighted_Fst":0.14796,"Mean_Fst":0.10387},{"Pop1":"N1_SZ1","Pop2":"S_BK1","Weighted_Fst":0.13302,"Mean_Fst":0.095808},{"Pop1":"N1_SZ1","Pop2":"S_L","Weighted_Fst":0.10645,"Mean_Fst":0.07875},{"Pop1":"N1_SZ1","Pop2":"S_N1","Weighted_Fst":0.10133,"Mean_Fst":0.068772},{"Pop1":"N1_SZ1","Pop2":"S_Z1","Weighted_Fst":0.12431,"Mean_Fst":0.083029},{"Pop1":"N1_SZ1","Pop2":"Z1_FY1","Weighted_Fst":0.15562,"Mean_Fst":0.10609},{"Pop1":"N1_SZ1","Pop2":"Z1_WYS1","Weighted_Fst":0.11387,"Mean_Fst":0.080166},{"Pop1":"S_BK1","Pop2":"S_L","Weighted_Fst":0.047598,"Mean_Fst":0.038905},{"Pop1":"S_BK1","Pop2":"S_N1","Weighted_Fst":0.027435,"Mean_Fst":0.022436},{"Pop1":"S_BK1","Pop2":"S_Z1","Weighted_Fst":0.024614,"Mean_Fst":0.0196},{"Pop1":"S_BK1","Pop2":"Z1_FY1","Weighted_Fst":0.16296,"Mean_Fst":0.11068},{"Pop1":"S_BK1","Pop2":"Z1_WYS1","Weighted_Fst":0.11737,"Mean_Fst":0.082576},{"Pop1":"S_L","Pop2":"S_N1","Weighted_Fst":0.043323,"Mean_Fst":0.03721},{"Pop1":"S_L","Pop2":"S_Z1","Weighted_Fst":0.03419,"Mean_Fst":0.026896},{"Pop1":"S_L","Pop2":"Z1_FY1","Weighted_Fst":0.12816,"Mean_Fst":0.088047},{"Pop1":"S_L","Pop2":"Z1_WYS1","Weighted_Fst":0.069971,"Mean_Fst":0.053597},{"Pop1":"S_N1","Pop2":"S_Z1","Weighted_Fst":0.0242,"Mean_Fst":0.020375},{"Pop1":"S_N1","Pop2":"Z1_FY1","Weighted_Fst":0.15611,"Mean_Fst":0.10819},{"Pop1":"S_N1","Pop2":"Z1_WYS1","Weighted_Fst":0.1098,"Mean_Fst":0.080074},{"Pop1":"S_Z1","Pop2":"Z1_FY1","Weighted_Fst":0.15287,"Mean_Fst":0.099956},{"Pop1":"S_Z1","Pop2":"Z1_WYS1","Weighted_Fst":0.10417,"Mean_Fst":0.069917},{"Pop1":"Z1_FY1","Pop2":"Z1_WYS1","Weighted_Fst":0.079988,"Mean_Fst":0.053213}];
+    // The viewer accepts local FST tables. The archived summary is a separate download.
 
     const embeddedReciprocal = [{"parent_pair":"N1_S","PC":"PC1","W":62,"p_value":0.3050542572248051,"n_ltul_mat":11,"n_lchi_mat":15},{"parent_pair":"N1_S","PC":"PC2","W":93,"p_value":0.6097826086956523,"n_ltul_mat":11,"n_lchi_mat":15},{"parent_pair":"N1_S","PC":"PC3","W":83,"p_value":1,"n_ltul_mat":11,"n_lchi_mat":15},{"parent_pair":"BK1_S","PC":"PC1","W":162,"p_value":0.0000062126593288257035,"n_ltul_mat":14,"n_lchi_mat":12},{"parent_pair":"BK1_S","PC":"PC2","W":14,"p_value":0.00010457976536856601,"n_ltul_mat":14,"n_lchi_mat":12},{"parent_pair":"BK1_S","PC":"PC3","W":107,"p_value":0.25195315654866063,"n_ltul_mat":14,"n_lchi_mat":12},{"parent_pair":"L_S","PC":"PC1","W":103,"p_value":0.3474456651169533,"n_ltul_mat":12,"n_lchi_mat":14},{"parent_pair":"L_S","PC":"PC2","W":127,"p_value":0.026976402248982678,"n_ltul_mat":12,"n_lchi_mat":14},{"parent_pair":"L_S","PC":"PC3","W":47,"p_value":0.05959555587769344,"n_ltul_mat":12,"n_lchi_mat":14},{"parent_pair":"J1_L","PC":"PC1","W":126,"p_value":0.0000024474112507495196,"n_ltul_mat":14,"n_lchi_mat":9},{"parent_pair":"J1_L","PC":"PC2","W":41,"p_value":0.1793609809224293,"n_ltul_mat":14,"n_lchi_mat":9},{"parent_pair":"J1_L","PC":"PC3","W":126,"p_value":0.0000024474112507495196,"n_ltul_mat":14,"n_lchi_mat":9}];
 
@@ -1224,7 +1192,7 @@
     // startup for no benefit, doubling both load time and peak memory.
     const state = {
       families: embeddedFamilies,
-      fst: embeddedFst,
+      fst: [],
       reciprocal: embeddedReciprocal,
       pca: embeddedPca,
       activeSnpDatasetKey: "strict",
@@ -1237,11 +1205,8 @@
           counts: embeddedSnpCounts,
           density: embeddedSnpDensity,
           sites: embeddedSnpSites,
-          sampleEvery: "每 10,000 个 SNP 抽 1 个",
-          rules: "06b 硬过滤后的全部填充候选 SNP，未做 GWAS 级 MAF/缺失率/LD 压缩。",
-          paths: [
-            "/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/snp_imputed_lchi.vcf.gz"
-          ]
+          sampleEvery: "one site in 10,000",
+          rules: "Imputed candidates before strict filtering and LD pruning."
         },
         strict: {
           key: "strict",
@@ -1251,12 +1216,8 @@
           counts: embeddedStrictSnpCounts,
           density: embeddedStrictSnpDensity,
           sites: embeddedStrictSnpSites,
-          sampleEvery: "等待导入严格过滤抽样表",
-          rules: "biallelic SNP；MAF >= 0.05；F_MISSING <= 0.05。",
-          paths: [
-            "/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/strict_gwas_lchi/snp_strict_maf05_miss05_lchi.vcf.gz",
-            "/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/results/tables/strict_gwas_lchi/strict_snp_filter_summary.tsv"
-          ]
+          sampleEvery: "one site in 10,000",
+          rules: "Biallelic SNPs with MAF ≥ 0.05 and missingness ≤ 0.05."
         },
         ldpruned: {
           key: "ldpruned",
@@ -1266,25 +1227,22 @@
           counts: embeddedLdPrunedSnpCounts,
           density: embeddedLdPrunedSnpDensity,
           sites: embeddedLdPrunedSnpSites,
-          sampleEvery: "等待导入 LD-pruned 抽样表",
-          rules: "严格过滤后再用 --indep-pairwise 50 5 0.2 做 LD pruning。",
-          paths: [
-            "/data/hongky_data/HKY/PRJNA773130/NEW/clean/pipeline/vcf/strict_gwas_lchi/snp_strict_maf05_miss05_lchi_ldpruned.vcf.gz"
-          ]
+          sampleEvery: "one site in 1,000",
+          rules: "Strict SNPs after LD pruning with PLINK 2 (--indep-pairwise 50 5 0.2)."
         }
       },
       info: [],
       activePanel: "overview",
       selectedFamily: "L_FY1",
       selectedChr: "chr1",
-      fullFstLoaded: true
+      localData: false, localHet: false
     };
 
     const pageCopy = {
-      overview: ["总览", "233 个样本、25 个鹅掌楸杂交家系、严格过滤后 4294 万 SNP 的交互式结果浏览。"],
-      families: ["家系探索", "比较每个杂交家系的样本数、杂合度、近交系数和家系内亲缘关系。"],
-      fst: ["Fst 分化", "查看家系之间分化最高、最低以及与指定家系相关的两两 Fst。"],
-      snp: ["SNP 位点", "切换全量、严格过滤和 LD-pruned SNP，查看数量、过滤规则和可导入的染色体轨道。"],
+      overview: ["Overview", "SNP counts, sequencing depth and family sizes for the reference panel."],
+      families: ["Family explorer", "Select a cross to inspect its sample count, parent species and within-family kinship. Heterozygosity requires a local table."],
+      fst: ["FST table viewer", "Inspect an imported table of pairwise family estimates."],
+      snp: ["SNP sites", "Compare imputed, strictly filtered and LD-pruned SNP counts across chromosomes."],
       reciprocal: ["正反交", "浏览正反交组合在 PCA 轴上的 Wilcoxon 检验和可导入 PCA 散点。"],
       import: ["Import data", "Import the small summary tables generated by the analysis pipeline; the dashboard updates immediately."]
     };
@@ -1417,19 +1375,9 @@
     }
 
     function updateDataState() {
-      const pairs = state.fst.length;
-      const dot = document.querySelector("#dataState .dot");
-      const label = document.querySelector("#dataState span:last-child");
-      if (state.fullFstLoaded || pairs >= 300) {
-        dot.classList.add("good");
-        label.textContent = `完整数据：${pairs} 组 Fst`;
-        document.getElementById("overviewFstContext").textContent = "两两组合完整矩阵";
-      } else {
-        dot.classList.remove("good");
-        label.textContent = `内置摘要：${pairs} 组 Fst`;
-        document.getElementById("overviewFstContext").textContent = "导入完整表后显示 300 组";
-      }
-      document.getElementById("overviewFstPairs").textContent = pairs >= 300 ? "300" : `${pairs}`;
+      document.querySelector("#dataState span:last-child").textContent =
+        state.localData ? "Local data loaded" : "Precomputed data";
+      document.getElementById("localFstView").hidden = !state.fst.length;
     }
 
     function scaleLinear(domainMin, domainMax, rangeMin, rangeMax) {
@@ -1533,51 +1481,7 @@
       });
     }
 
-    function drawOverviewHo() {
-      const sorted = [...state.families].sort((a, b) => b.mean_Ho - a.mean_Ho);
-      const top = sorted.slice(0, 5).map(d => ({...d, group: "top"}));
-      const low = sorted.slice(-5).reverse().map(d => ({...d, group: "low"}));
-      const data = [...top, ...low];
-      const container = document.getElementById("overviewHoChart");
-      container.innerHTML = "";
-      const width = 760;
-      const height = 310;
-      const margin = {top: 18, right: 24, bottom: 70, left: 54};
-      const svg = svgEl("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "top and bottom heterozygosity"}, container);
-      const y = scaleLinear(0.14, 0.27, height - margin.bottom, margin.top);
-      const band = (width - margin.left - margin.right) / data.length;
-      [0.16, 0.20, 0.24, 0.26].forEach(t => {
-        const ty = y(t);
-        svgEl("line", {x1: margin.left, y1: ty, x2: width - margin.right, y2: ty, class: "gridline"}, svg);
-        const text = svgEl("text", {x: margin.left - 8, y: ty + 4, class: "chart-label", "text-anchor": "end"}, svg);
-        text.textContent = t.toFixed(2);
-      });
-      data.forEach((d, i) => {
-        const x = margin.left + i * band + band * 0.18;
-        const barW = band * 0.64;
-        const barY = y(d.mean_Ho);
-        const h = height - margin.bottom - barY;
-        const rect = svgEl("rect", {
-          x,
-          y: barY,
-          width: barW,
-          height: h,
-          rx: 5,
-          fill: d.group === "top" ? colors.primary : colors.violet,
-          class: "bar-hit"
-        }, svg);
-        rect.addEventListener("mousemove", evt => showTip(`<strong>${d.Cross}</strong><br>Ho: ${fmt.f4(d.mean_Ho)}<br>F: ${fmt.f4(d.mean_F)}`, evt));
-        rect.addEventListener("mouseleave", hideTip);
-        rect.addEventListener("click", () => {
-          state.selectedFamily = d.Cross;
-          setPanel("families");
-        });
-        const label = svgEl("text", {x: x + barW / 2, y: height - margin.bottom + 16, class: "chart-label", "text-anchor": "middle", transform: `rotate(45 ${x + barW / 2} ${height - margin.bottom + 16})`}, svg);
-        label.textContent = d.Cross;
-        const val = svgEl("text", {x: x + barW / 2, y: barY - 6, class: "chart-label", "text-anchor": "middle"}, svg);
-        val.textContent = fmt.f3(d.mean_Ho);
-      });
-    }
+
 
     function drawFamilyRank() {
       const metric = document.getElementById("overviewSort").value;
@@ -1596,8 +1500,7 @@
         ["母本物种", family.Maternal_Species.replace("Liriodendron_", "L.")],
         ["父本物种", family.Paternal_Species.replace("Liriodendron_", "L.")],
         ["正反交标记", family.Reciprocal_Cross_Flag],
-        ["平均 Ho", fmt.f4(family.mean_Ho)],
-        ["近交系数 F", fmt.f4(family.mean_F)],
+        ...(state.localHet ? [["Mean Ho (imported)", fmt.f4(family.mean_Ho)], ["F (imported)", fmt.f4(family.mean_F)]] : []),
         ["家系内亲缘", fmt.f4(family.mean_kinship)],
         ["亲缘配对数", fmt.int(family.n_pairs)]
       ].map(([k, v]) => `<div class="mini"><span class="k">${k}</span><span class="v">${htmlEscape(v)}</span></div>`).join("");
@@ -1607,8 +1510,7 @@
       drawTable("familyTable", state.families, [
         ["Cross", "家系"],
         ["n", "n", "num"],
-        ["mean_Ho", "Ho", "num", fmt.f4],
-        ["mean_F", "F", "num", fmt.f4],
+        ...(state.localHet ? [["mean_Ho", "Ho (imported)", "num", fmt.f4], ["mean_F", "F (imported)", "num", fmt.f4]] : []),
         ["mean_kinship", "亲缘", "num", fmt.f4],
         ["Reciprocal_Cross_Flag", "正反交"]
       ]);
@@ -1904,10 +1806,9 @@
           <div class="mini"><span class="k">密度轨道</span><span class="v">${densityReady ? `${fmt.int(ds.density.length)} 窗口` : "待导入"}</span></div>
         </div>
         <div class="dataset-note">
-          过滤规则：${htmlEscape(ds.rules)}<br>
-          抽样轨道：${htmlEscape(siteReady ? ds.sampleEvery : "还没有本地小表；服务器连上后可补充生成。")}
-        </div>
-        <div class="path-list">${ds.paths.map(p => htmlEscape(p)).join("<br>")}</div>
+        Filtering rules &nbsp; ${htmlEscape(ds.rules)}<br>
+        Sampled sites &nbsp; ${htmlEscape(siteReady ? ds.sampleEvery : "No sampled sites available.")}
+      </div>
       `;
     }
 
@@ -2181,11 +2082,12 @@
       updateDataState();
       const panelDrawers = {
         overview: () => {
-          drawOverviewHo();
+          // The overview shows cohort sizes and SNP counts only.
           drawFamilyRank();
         },
         families: drawFamilyPanel,
         fst: () => {
+          if (!state.fst.length) return;
           drawFstHeatmap();
           drawFstTable();
           drawFstDistribution();
@@ -2209,7 +2111,7 @@
           Weighted_Fst: Number(d.Weighted_Fst),
           Mean_Fst: Number(d.Mean_Fst)
         })).filter(d => d.Pop1 && d.Pop2);
-        state.fullFstLoaded = state.fst.length >= 250;
+        state.localData = true;
         return `${name}: ${state.fst.length} 组 Fst`;
       }
       if (lower.includes("heterozygosity_by_cross")) {
@@ -2222,6 +2124,14 @@
         });
         state.families = Array.from(map.values());
         mergeFamilyTables();
+        if (!state.localHet) {
+          for (const id of ["familyMetric", "overviewSort"]) {
+            const select = document.getElementById(id);
+            select.add(new Option("Mean Ho (imported)", "mean_Ho"));
+            select.add(new Option("F (imported)", "mean_F"));
+          }
+          state.localHet = true;
+        }
         return `${name}: ${rows.length} 个家系杂合度`;
       }
       if (lower.includes("family_size_summary")) {
@@ -2332,6 +2242,7 @@
       };
     }
 
+    document.getElementById("openFstImport").addEventListener("click", () => setPanel("import"));
     document.getElementById("overviewSort").addEventListener("change", drawFamilyRank);
     document.getElementById("familyMetric").addEventListener("change", drawFamilyPanel);
     document.getElementById("familySelect").addEventListener("change", evt => {
@@ -2374,15 +2285,16 @@
         const text = await file.text();
         messages.push(importRows(file.name, text));
       }
+      if (files.length) state.localData = true;
       document.getElementById("fileStatus").innerHTML = messages.map(m => `<div>${htmlEscape(m)}</div>`).join("");
       drawAll();
     });
 
     const initialPanel = location.hash.replace("#", "");
-    if (initialPanel && pageCopy[initialPanel]) {
+    if (initialPanel && Object.hasOwn(pageCopy, initialPanel)) {
       setPanel(initialPanel);
     } else {
-      drawAll();
+      setPanel("overview");
     }
   </script>
   <script>
@@ -2587,7 +2499,7 @@
       };
 
       document.documentElement.lang = "en";
-      document.title = "Liriodendron Hybrid Family Genomics Toolkit | SNP Dashboard";
+      document.title = "Population SNP Atlas | LMOD";
       translateNode(document.body);
       window.__translateSnpUi = translateNode;
    })();
