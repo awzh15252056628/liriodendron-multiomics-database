@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Liriodendron KEGG & GO Enrichment Lookup</title>
+<title>Liriodendron KEGG & GO Annotation Lookup</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -427,7 +427,7 @@ textarea:focus { outline: none; border-color: var(--blue); }
       <div class="logo-icon">🌿</div>
       <div>
         <h1>鹅掌楸 基因富集查询工具</h1>
-        <div class="subtitle">Liriodendron chinense &mdash; KEGG &amp; GO Enrichment Lookup &mdash; <span>16914</span> genes</div>
+        <div class="subtitle">Liriodendron chinense &mdash; KEGG &amp; GO Annotation Lookup &mdash; <span>16914</span> genes</div>
       </div>
     </div>
   </header>
@@ -471,7 +471,13 @@ const KEGG_DATA = {"Lchi33545": [{"ko": "K08202", "name": "SLC22A4_5; MFS transp
 
 function doSearch() {
   const raw = document.getElementById('geneInput').value.trim();
-  if (!raw) return;
+  if (!raw || !raw.replace(/[,;\s]/g,'')) {
+    clearAll();
+    const box = document.getElementById('results');
+    box.style.display = 'block';
+    box.textContent = 'Enter at least one gene ID.';
+    return;
+  }
   
   // Parse gene IDs - split by newline, comma, space, tab, semicolon
   const ids = raw.split(/[\n,;\s\t]+/).map(s => s.trim()).filter(s => s.length > 0);
@@ -489,8 +495,8 @@ function doSearch() {
   const found = [];
   
   ids.forEach(id => {
-    const hasGO = GO_DATA[id];
-    const hasKEGG = KEGG_DATA[id];
+    const hasGO = Object.hasOwn(GO_DATA, id);
+    const hasKEGG = Object.hasOwn(KEGG_DATA, id);
     if (!hasGO && !hasKEGG) {
       notFound.push(id);
     } else {
@@ -613,10 +619,10 @@ document.getElementById('geneInput').addEventListener('keydown', function(e) {
 <script>
 (() => {
   const translations = [
-    ["\u9e45\u638c\u6958 KEGG & GO \u5bcc\u96c6\u67e5\u8be2\u5de5\u5177", "Liriodendron KEGG & GO Enrichment Lookup"],
-    ["\u9e45\u638c\u6958 \u57fa\u56e0\u5bcc\u96c6\u67e5\u8be2\u5de5\u5177", "Liriodendron Gene Enrichment Lookup"],
+    ["\u9e45\u638c\u6958 KEGG & GO \u5bcc\u96c6\u67e5\u8be2\u5de5\u5177", "Liriodendron KEGG & GO Annotation Lookup"],
+    ["\u9e45\u638c\u6958 \u57fa\u56e0\u5bcc\u96c6\u67e5\u8be2\u5de5\u5177", "Liriodendron Gene Annotation Lookup"],
     ["\u8f93\u5165\u57fa\u56e0 ID\uff08\u6bcf\u884c\u4e00\u4e2a\uff0c\u6216\u7528\u9017\u53f7/\u7a7a\u683c\u5206\u9694\uff09", "Enter gene IDs (one per line, or separated by commas/spaces)"],
-    ["\ud83d\udd0d \u67e5\u8be2\u5bcc\u96c6\u4fe1\u606f", "🔍 Query enrichment"],
+    ["\ud83d\udd0d \u67e5\u8be2\u5bcc\u96c6\u4fe1\u606f", "🔍 Look up annotations"],
     ["\u652f\u6301\u6279\u91cf\u67e5\u8be2\uff0c\u6bcf\u884c\u4e00\u4e2a\u57fa\u56e0ID", "Batch queries supported; one gene ID per line"],
     ["\u67e5\u8be2\u57fa\u56e0\u6570", "Genes queried"],
     ["\u6709 GO \u6ce8\u91ca", "With GO annotations"],
@@ -655,13 +661,17 @@ document.getElementById('geneInput').addEventListener('keydown', function(e) {
     }
     if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
     for (const name of ['aria-label', 'title', 'placeholder', 'alt']) {
-      if (node.hasAttribute(name)) node.setAttribute(name, translate(node.getAttribute(name)));
+      if (node.hasAttribute(name)) {
+        const value = node.getAttribute(name);
+        const next = translate(value);
+        if (next !== value) node.setAttribute(name, next);
+      }
     }
     node.childNodes.forEach(translateNode);
   };
 
   document.documentElement.lang = 'en';
-  document.title = 'Liriodendron KEGG & GO Enrichment Lookup';
+  document.title = 'Liriodendron KEGG & GO Annotation Lookup';
   translateNode(document.body);
   new MutationObserver(records => records.forEach(record => {
     if (record.type === 'attributes' || record.type === 'characterData') translateNode(record.target);

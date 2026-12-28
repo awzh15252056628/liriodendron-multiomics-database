@@ -9163,6 +9163,7 @@
  // ==================== DownloadButton component ====================
  const DownloadButtons = ({ data, filename, formats = ['csv', 'json'] }) => {
  if (!data || data.length === 0) return null;
+ if (/^(heterosis_|ploidy_|coexpression_|floral_)/.test(filename)) return <span className="text-xs text-amber-900">Example data · export disabled</span>;
  return (
  <div className="flex items-center gap-2 flex-wrap">
  <span className="text-gray-700 text-xs">Export:</span>
@@ -10967,14 +10968,14 @@
  );
  }
 
- // GO/KEGGenrichmentQuerytool (iframe)
+ // GO and KEGG annotation lookuptool (iframe)
  function GoKeggTool() {
  return (
  <div style={{width: '100%', height: '85vh', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(5,150,105,0.2)'}}>
  <iframe
  src="tool.html"
  style={{width: '100%', height: '100%', border: 'none', borderRadius: '12px'}}
- title="GO/KEGGenrichmentQuery"
+ title="GO and KEGG annotation lookup"
  />
  </div>
  );
@@ -12758,345 +12759,38 @@
  };
 
  function GeneAgeTool() {
- const [searchQuery, setSearchQuery] = useState('');
- const [searchResults, setSearchResults] = useState([]);
- const [selectedPS, setSelectedPS] = useState(null);
- const [selectedGene, setSelectedGene] = useState(null);
- const [viewMode, setViewMode] = useState('overview');
- const [isSearching, setIsSearching] = useState(false);
-
- const { phylostrata, sampleGenes, enrichment } = geneAgeData;
-
- // Search Genes
- const handleSearch = () => {
- if (!searchQuery.trim()) return;
- setIsSearching(true);
-
- // demoSearch
- setTimeout(() => {
- const results = sampleGenes.filter(g =>
- g.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
- g.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
- g.annotation.toLowerCase().includes(searchQuery.toLowerCase())
- );
- setSearchResults(results);
- setIsSearching(false);
- }, 300);
+ const [query, setQuery] = useState('');
+ const [records, setRecords] = useState(null);
+ const [problem, setProblem] = useState('');
+ const [result, setResult] = useState(null);
+ useEffect(() => {
+ let closed = false;
+ fetch('./data/transcriptomics/gene_evolution.json')
+ .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+ .then(rows => { if (!closed) setRecords(rows); })
+ .catch(() => { if (!closed) setProblem('Gene records could not be loaded. Reload this page to retry.'); });
+ return () => { closed = true; };
+ }, []);
+ const run = e => {
+ e.preventDefault();
+ const id = query.trim();
+ setResult(null);
+ if (!id) return setProblem('Enter a gene ID.');
+ if (!records || !Object.hasOwn(records, id)) return setProblem('Gene not found. Check the exact Lchi identifier.');
+ const [age, ratio] = records[id];
+ if (!Number.isInteger(age)) return setProblem('No phylostratum is recorded for this gene.');
+ setProblem('');
+ setResult({gene_id:id, phylostratum:'PS' + age, dN_dS:Number.isFinite(ratio) ? ratio : 'NA'});
  };
-
- // press Enter to search
- const handleKeyPress = (e) => {
- if (e.key === 'Enter') handleSearch();
- };
-
- // fetchstratuminformation
- const getPhylostratum = (psId) => phylostrata.find(p => p.id === psId);
-
- // statisticsstratumgene
- const psStats = phylostrata.map(ps => ({...ps,
- sampleCount: sampleGenes.filter(g => g.phylostratum === ps.id).length
- }));
-
- // gene
- const totalGenes = phylostrata.reduce((sum, ps) => sum + ps.genes, 0);
-
- // Preparing export data
- const exportData = searchResults.length > 0? searchResults.map(g => {
- const ps = getPhylostratum(g.phylostratum);
- return {
- gene_id: g.id, gene_name: g.name, annotation: g.annotation,
- phylostratum: g.phylostratum, ps_name: ps?.name, ps_age: ps?.age,
- taxon: ps?.taxon, best_hit: g.bestHit, evalue: g.evalue, identity: g.identity
- };
- }): sampleGenes.map(g => {
- const ps = getPhylostratum(g.phylostratum);
- return {
- gene_id: g.id, gene_name: g.name, annotation: g.annotation,
- phylostratum: g.phylostratum, ps_name: ps?.name, ps_age: ps?.age,
- taxon: ps?.taxon, best_hit: g.bestHit, evalue: g.evalue, identity: g.identity
- };
- });
-
  return (
- <div className="space-y-6">
- {/* Header Area */}
- <div className="bg-gradient-to-r from-amber-800/40 to-orange-800/40 border border-amber-700/30 rounded-xl p-4">
- <h3 className="text-gray-800 font-semibold mb-2 flex items-center gap-2">
- <Icon name="clock" className="text-gray-800" size={20} />
- gene ageQuery - Gene Age / Phylostratigraphy
- </h3>
- <p className="text-gray-700 text-sm">NRdatabaseBlastpalignment of phylostratigraphic stratification, genetimeas11Age Stratum</p>
- </div>
-
- {/* Search */}
- <div className="flex flex-wrap gap-4 items-center">
- <div className="flex-1 min-w-[300px]">
- <div className="relative flex gap-2">
- <div className="relative flex-1">
- <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-800" size={16} />
- <input
- type="text"
- value={searchQuery}
- onChange={(e) => setSearchQuery(e.target.value)}
- onKeyPress={handleKeyPress}
- placeholder="InputGene ID (such as Lchi00001) orGene Name..."
- className="w-full pl-10 pr-4 py-2.5 bg-white border border-amber-700/50 rounded-lg text-gray-800 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
- />
- </div>
- <button
- onClick={handleSearch}
- disabled={isSearching}
- className="px-5 py-2.5 bg-gradient-to-r from-amber-600 to-orange-600 text-gray-800 rounded-lg text-sm font-medium hover:from-amber-500 hover:to-orange-500 transition-all disabled:opacity-50 flex items-center gap-2"
- >
- {isSearching? <Icon name="loader-2" size={16} className="animate-spin" />: <Icon name="search" size={16} />}
- Query
- </button>
- </div>
- </div>
- <DownloadButtons data={exportData} filename="gene_age_results" formats={['csv', 'json', 'tsv']} />
- </div>
-
- {/* View Switcher */}
- <div className="flex gap-2">
- <button onClick={() => setViewMode('overview')} className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 ${viewMode === 'overview'? 'bg-amber-600 text-white': 'bg-white text-gray-800 hover:bg-amber-700/50'}`}>
- <Icon name="layers" size={16} />
- stratumOverview
- </button>
- <button onClick={() => setViewMode('search')} className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 ${viewMode === 'search'? 'bg-amber-600 text-white': 'bg-white text-gray-800 hover:bg-amber-700/50'}`}>
- <Icon name="list" size={16} />
- geneList
- </button>
- <button onClick={() => setViewMode('timeline')} className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 ${viewMode === 'timeline'? 'bg-amber-600 text-white': 'bg-white text-gray-800 hover:bg-amber-700/50'}`}>
- <Icon name="git-branch" size={16} />
- time
- </button>
- </div>
-
- {/* search result tip */}
- {searchResults.length > 0 && (
- <div className="p-3 bg-white border border-amber-700/30 rounded-lg flex items-center justify-between">
- <span className="text-gray-800 text-sm">Found {searchResults.length} of gene</span>
- <button onClick={() => { setSearchResults([]); setSearchQuery(''); }} className="text-gray-800 hover:text-gray-800 text-sm flex items-center gap-1">
- <Icon name="x" size={14} />clear results
- </button>
- </div>
- )}
-
- {/* stratumOverviewview */}
- {viewMode === 'overview' && (
- <div className="space-y-6">
- {/* Statistic Cards */}
- <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
- <div className="p-4 rounded-xl bg-white border border-amber-700/30">
- <Icon name="database" className="text-gray-800 mb-2" size={24} />
- <p className="text-2xl font-bold text-gray-800">{totalGenes.toLocaleString()}</p>
- <p className="text-gray-700 text-sm">gene</p>
- </div>
- <div className="p-4 rounded-xl bg-white border border-amber-700/30">
- <Icon name="layers" className="text-gray-800 mb-2" size={24} />
- <p className="text-2xl font-bold text-gray-800">11</p>
- <p className="text-gray-700 text-sm">Age Stratum</p>
- </div>
- <div className="p-4 rounded-xl bg-white border border-amber-700/30">
- <Icon name="clock" className="text-gray-800 mb-2" size={24} />
- <p className="text-2xl font-bold text-gray-800">>4 Gya</p>
- <p className="text-gray-700 text-sm">mostgene</p>
- </div>
- <div className="p-4 rounded-xl bg-white border border-amber-700/30">
- <Icon name="sparkles" className="text-red-600 mb-2" size={24} />
- <p className="text-2xl font-bold text-gray-800">{phylostrata[10].genes.toLocaleString()}</p>
- <p className="text-gray-700 text-sm">Speciesgene</p>
- </div>
- </div>
-
- {/* stratum distribution plot */}
- <div className="bg-white border border-amber-700/30 rounded-xl p-6">
- <h4 className="text-gray-800 font-semibold mb-4 flex items-center gap-2">
- <Icon name="bar-chart-2" className="text-gray-800" size={18} />
- geneAge Stratumdistribution
- </h4>
- <div className="space-y-3">
- {phylostrata.map((ps, i) => {
- const percentage = (ps.genes / totalGenes * 100).toFixed(1);
- const maxGenes = Math.max(...phylostrata.map(p => p.genes));
- const barWidth = (ps.genes / maxGenes * 100);
- return (
- <div key={ps.id} className="group cursor-pointer" onClick={() => setSelectedPS(selectedPS?.id === ps.id? null: ps)}>
- <div className="flex items-center gap-3 mb-1">
- <span className="w-12 text-gray-800 font-mono text-sm">{ps.id}</span>
- <span className="flex-1 text-gray-800 text-sm truncate">{ps.name}</span>
- <span className="text-gray-700 text-xs">{ps.genes.toLocaleString()} ({percentage}%)</span>
- </div>
- <div className="flex items-center gap-3">
- <div className="w-12"></div>
- <div className="flex-1 h-6 bg-amber-950/50 rounded overflow-hidden">
- <div
- className="h-full rounded transition-all duration-500 group-hover:opacity-80 flex items-center px-2"
- style={{ width: `${barWidth}%`, backgroundColor: ps.color }}
- >
- {barWidth > 15 && <span className="text-gray-800 text-xs font-medium">{ps.age}</span>}
- </div>
- </div>
- </div>
- </div>
- );
- })}
- </div>
- </div>
-
- {/* mediumstratumDetails */}
- {selectedPS && (
- <div className="bg-white border border-amber-600/30 rounded-xl p-5 animate-fade-in">
- <div className="flex items-center justify-between mb-4">
- <div className="flex items-center gap-3">
- <div className="w-4 h-4 rounded" style={{ backgroundColor: selectedPS.color }}></div>
- <h4 className="text-gray-800 font-semibold">{selectedPS.id}: {selectedPS.name}</h4>
- <span className="text-gray-700 text-sm">({selectedPS.nameEn})</span>
- </div>
- <button onClick={() => setSelectedPS(null)} className="text-gray-800 hover:text-gray-800">
- <Icon name="x" size={18} />
- </button>
- </div>
- <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
- <div><span className="text-gray-700 text-sm"></span><p className="text-gray-800">{selectedPS.age}</p></div>
- <div><span className="text-gray-700 text-sm">Taxon</span><p className="text-gray-800">{selectedPS.taxon}</p></div>
- <div><span className="text-gray-700 text-sm">Gene Count</span><p className="text-gray-800">{selectedPS.genes.toLocaleString()}</p></div>
- <div><span className="text-gray-700 text-sm"></span><p className="text-gray-800">{(selectedPS.genes / totalGenes * 100).toFixed(1)}%</p></div>
- </div>
- <p className="text-gray-700 text-sm mb-3">{selectedPS.description}</p>
- <div>
- <span className="text-gray-700 text-sm">functionenrichment</span>
- <div className="flex flex-wrap gap-2 mt-2">
- {enrichment[selectedPS.id]?.map((term, i) => (
- <span key={i} className="px-2 py-1 bg-amber-700/40 text-gray-800 text-xs rounded">{term}</span>
- ))}
- </div>
- </div>
- </div>
- )}
- </div>
- )}
-
- {/* geneListview */}
- {viewMode === 'search' && (
  <div className="space-y-4">
- <p className="text-gray-700 text-sm">
- {searchResults.length > 0? `Searchresults: ${searchResults.length} gene`: `data: ${sampleGenes.length} gene`}
- </p>
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
- <tr className="border-b border-amber-700/30">
- <th className="text-left py-3 text-gray-800 font-medium">Gene ID</th>
- <th className="text-left py-3 text-gray-800 font-medium">Gene Name</th>
- <th className="text-left py-3 text-gray-800 font-medium">Age Stratum</th>
- <th className="text-left py-3 text-gray-800 font-medium">Taxon</th>
- <th className="text-left py-3 text-gray-800 font-medium">mostalignment</th>
- <th className="text-left py-3 text-gray-800 font-medium">E-value</th>
- <th className="text-left py-3 text-gray-800 font-medium">Identity</th>
- </tr>
- </thead>
- <tbody>
- {(searchResults.length > 0? searchResults: sampleGenes).map((gene) => {
- const ps = getPhylostratum(gene.phylostratum);
- return (
- <tr key={gene.id} className="border-b border-amber-700/20 hover:bg-white cursor-pointer" onClick={() => setSelectedGene(selectedGene?.id === gene.id? null: gene)}>
- <td className="py-3 text-gray-800 font-mono">{gene.id}</td>
- <td className="py-3 text-gray-800">{gene.name}</td>
- <td className="py-3">
- <span className="px-2 py-1 rounded text-xs text-gray-800" style={{ backgroundColor: ps?.color }}>
- {gene.phylostratum}
- </span>
- </td>
- <td className="py-3 text-gray-700 text-xs">{ps?.taxon}</td>
- <td className="py-3 text-gray-800 text-xs italic">{gene.bestHit}</td>
- <td className="py-3 text-gray-700 font-mono text-xs">{gene.evalue}</td>
- <td className="py-3 text-gray-800">{gene.identity > 0? `${gene.identity}%`: '-'}</td>
- </tr>
- );
- })}
- </tbody>
- </table>
- </div>
-
- {/* mediumgeneDetails */}
- {selectedGene && (
- <div className="bg-white border border-amber-600/30 rounded-xl p-5 animate-fade-in">
- <div className="flex items-center justify-between mb-4">
- <h4 className="text-gray-800 font-semibold">{selectedGene.id} - {selectedGene.name}</h4>
- <button onClick={() => setSelectedGene(null)} className="text-gray-800 hover:text-gray-800">
- <Icon name="x" size={18} />
- </button>
- </div>
- <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
- <div><span className="text-gray-700 text-sm">functional annotation</span><p className="text-gray-800">{selectedGene.annotation}</p></div>
- <div><span className="text-gray-700 text-sm">Age Stratum</span><p className="text-gray-800">{selectedGene.phylostratum} - {getPhylostratum(selectedGene.phylostratum)?.name}</p></div>
- <div><span className="text-gray-700 text-sm"></span><p className="text-gray-800">{getPhylostratum(selectedGene.phylostratum)?.age}</p></div>
- <div><span className="text-gray-700 text-sm">Taxon</span><p className="text-gray-800">{getPhylostratum(selectedGene.phylostratum)?.taxon}</p></div>
- </div>
- <div className="mt-4 p-3 bg-white rounded-lg">
- <p className="text-gray-700 text-sm">
- <strong>Blastpmostalignment:</strong> {selectedGene.bestHit} | E-value: {selectedGene.evalue} | Identity: {selectedGene.identity > 0? `${selectedGene.identity}%`: 'N/A'}
- </p>
- </div>
- </div>
- )}
- </div>
- )}
-
- {/* timeview */}
- {viewMode === 'timeline' && (
- <div className="space-y-4">
- <div className="bg-white border border-amber-700/30 rounded-xl p-6">
- <h4 className="text-gray-800 font-semibold mb-6 flex items-center gap-2">
- <Icon name="git-branch" className="text-gray-800" size={18} />
- gene agetime (from ancient to young)
- </h4>
- <div className="relative">
- {/* time */}
- <div className="absolute left-6 top-0 bottom-0 w-1 bg-gradient-to-b from-amber-800 via-amber-600 to-red-500 rounded"></div>
-
- <div className="space-y-6 ml-4">
- {phylostrata.map((ps, i) => (
- <div key={ps.id} className="relative flex items-start gap-4 group cursor-pointer" onClick={() => setSelectedPS(selectedPS?.id === ps.id? null: ps)}>
- {/* time */}
- <div className="w-5 h-5 rounded-full border-4 border-amber-900 z-10 transition-transform group-hover:scale-125" style={{ backgroundColor: ps.color }}></div>
-
- {/* cards */}
- <div className={`flex-1 p-4 rounded-xl transition-all ${selectedPS?.id === ps.id? 'bg-white border border-amber-500/50': 'bg-white border border-amber-700/20 hover:bg-white'}`}>
- <div className="flex items-center justify-between mb-2">
- <div className="flex items-center gap-2">
- <span className="text-gray-800 font-mono font-bold">{ps.id}</span>
- <span className="text-gray-800 font-medium">{ps.name}</span>
- </div>
- <span className="text-gray-800 text-sm font-medium">{ps.age}</span>
- </div>
- <p className="text-gray-700 text-sm mb-2">{ps.nameEn} • {ps.taxon}</p>
- <div className="flex items-center justify-between">
- <p className="text-gray-700 text-xs">{ps.description}</p>
- <span className="px-2 py-1 bg-amber-700/40 text-gray-800 text-xs rounded">{ps.genes.toLocaleString()} genes</span>
- </div>
- </div>
- </div>
- ))}
- </div>
- </div>
- </div>
-
- {/* method notes */}
- <div className="bg-white border border-amber-700/30 rounded-xl p-4">
- <h4 className="text-gray-800 font-medium mb-2 flex items-center gap-2">
- <Icon name="info" size={16} />
- analysis method notes
- </h4>
- <p className="text-gray-700 text-sm leading-relaxed">
- gene ageusesphylostratigraphic stratification (Phylostratigraphy), LiriodendrongenomeAllproteinsequenceandNCBI NRdatabaseBlastpalignment (E-value ≤ 1e-5), 
- RootmostSpecies of taxonomyposition, geneas11Age Stratum (PS1-PS11). PS1represents the oldest genes(origin of cellular life), PS11Liriodendron of mostgene. 
- canused forstudygene of, developmental hourglass patterns, etc.. 
- </p>
- </div>
- </div>
- )}
+ <p>Look up an exact <i>L. chinense</i> MAKER identifier in the Expression Atlas gene table. PS1 to PS11 are relative age classes. NA indicates a missing dN/dS value.</p>
+ <form onSubmit={run} className="flex gap-3 flex-wrap">
+ <input aria-label="Gene ID" type="text" className="border rounded px-3 py-2" value={query} onChange={e => {setQuery(e.target.value); setResult(null); if (records) setProblem('');}} placeholder="Lchi13652" />
+ <button type="submit" disabled={!records} className="bg-emerald-800 text-white rounded px-4 py-2">{records ? 'Query' : 'Loading'}</button>
+ </form>
+ <div role="status">{problem || (result && <p><strong>{result.gene_id}</strong> · {result.phylostratum} · dN/dS {result.dN_dS}</p>)}</div>
+ {result && <DownloadButtons data={[result]} filename="gene_age_results" formats={['csv','tsv','json']} />}
  </div>
  );
  }
@@ -14072,15 +13766,15 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  { id: 'all', name: 'All Tools', icon: 'layout-grid', description: 'Browse the complete analysis toolbox' },
  { id: 'sequence', name: 'Sequence & Protein', icon: 'search', description: 'Alignment, primer design, protein annotation and structure' },
  { id: 'genome', name: 'Genome & Variation', icon: 'dna', description: 'Genome browsing, SNPs, orthologs, synteny and gene age' },
- { id: 'expression', name: 'Expression & Regulation', icon: 'activity', description: 'Expression, miRNA, enrichment and co-expression analysis' },
+ { id: 'expression', name: 'Expression & Regulation', icon: 'activity', description: 'Expression and gene annotation lookup' },
  { id: 'breeding', name: 'Breeding & Ploidy', icon: 'sprout', description: 'Heterosis, dosage effects and transformation resources' },
  { id: 'metabolism', name: 'Metabolism & Traits', icon: 'flower-2', description: 'Pathways, floral scent and trait-related chemistry' },
  { id: 'assistant', name: 'AI Assistant', icon: 'bot', description: 'Database guidance and gene-oriented questions' }
  ];
 
  const toolsList = [
- { id: 'ai', category: 'assistant', name: 'AI Assistant', icon: 'bot', description: 'Smart database guidance and gene-oriented Q&A' },
- { id: 'blast', category: 'sequence', name: 'NCBI BLAST', icon: 'search', description: 'Online sequence alignment' },
+ { id: 'ai', category: 'assistant', name: 'AI Assistant', icon: 'bot', description: 'Optional external service. Requires a configured API key.' },
+ { id: 'blast', category: 'sequence', name: 'NCBI BLAST', icon: 'search', description: 'External link to NCBI BLAST' },
  { id: 'primer', category: 'sequence', name: 'Primer3 Design', icon: 'test-tube', description: 'Online primer design tool' },
  { id: 'uniprot', category: 'sequence', name: 'UniProt Database', icon: 'database', description: 'Protein sequence and function search' },
  { id: 'structure', category: 'sequence', name: 'Protein Structure (ESMFold)', icon: 'cube', description: 'ESMFold prediction and 3D visualization' },
@@ -14088,10 +13782,10 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  { id: 'snp', category: 'genome', name: 'Population SNP Atlas', icon: 'git-branch', description: 'Strict-filtered SNP browser for 233 resequenced samples' },
  { id: 'ortholog', category: 'genome', name: 'Ortholog Analysis', icon: 'layers', description: 'Cross-species ortholog comparison' },
  { id: 'synteny', category: 'genome', name: 'Synteny Analysis', icon: 'align-horizontal-justify-center', description: 'Four-species genome comparison' },
- { id: 'geneage', category: 'genome', name: 'Gene Age Query', icon: 'clock', description: 'Phylostratigraphic analysis' },
+ { id: 'geneage', category: 'genome', name: 'Gene Age Query', icon: 'clock', description: 'Look up a precomputed phylostratum by gene ID' },
  { id: 'expression', category: 'expression', name: 'Expression Atlas', icon: 'activity', description: 'Query six integrated transcriptome expression matrices' },
  { id: 'mirna', category: 'expression', name: 'miRNA Target', icon: 'share-2', description: 'miRNA–mRNA interaction analysis' },
- { id: 'gokegg', category: 'expression', name: 'GO/KEGG Enrichment', icon: 'pie-chart', description: 'Gene GO and KEGG pathway lookup' },
+ { id: 'gokegg', category: 'expression', name: 'GO/KEGG Annotation Lookup', icon: 'pie-chart', description: 'Gene GO and KEGG pathway lookup' },
  { id: 'coexpression', category: 'expression', name: 'Co-expression Network', icon: 'network', description: 'Gene regulatory network analysis' },
  { id: 'heterosis', category: 'breeding', name: 'Heterosis Analysis', icon: 'trending-up', description: 'Parent versus hybrid comparison' },
  { id: 'ploidy', category: 'breeding', name: 'Ploidy Dosage', icon: 'layers-2', description: 'Diploid versus tetraploid gene dosage' },
@@ -14100,12 +13794,14 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  { id: 'floral', category: 'metabolism', name: 'Floral Scent', icon: 'flower-2', description: 'Terpenoid synthesis and fragrance traits' }
  ];
 
+ const suspended = {"browser": "Example coordinates conflict with the reference gene locations.", "synteny": "Example blocks contain inconsistent gene locations.", "mirna": "Target identifiers and gene labels are inconsistent.", "pathway": "Example pathway assignments conflict with the annotation table. Use GO/KEGG Annotation Lookup.", "transformation": "The gene filter returns unrelated records.", "structure": "The embedded prediction service failed to return a structure."};
+ const examples = new Set(["ortholog", "coexpression", "heterosis", "ploidy", "floral"]);
  const activeToolInfo = toolsList.find(tool => tool.id === activeTool);
  const activeToolCategoryInfo = toolCategories.find(category => category.id === activeToolCategory) || toolCategories[0];
  const visibleTools = activeToolCategory === 'all'? toolsList: toolsList.filter(tool => tool.category === activeToolCategory);
  const openTool = (toolId) => {
  const tool = toolsList.find(item => item.id === toolId);
- if (!tool) return;
+ if (!tool || suspended[toolId]) return;
  setActiveToolCategory(tool.category);
  setActiveTool(tool.id);
  window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -14738,6 +14434,11 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  </tbody>
  </table>
  </div>
+ <button type="button" className="mt-3 text-sm font-semibold text-emerald-800 underline" onClick={() => {
+ const runs = window.ncbiSamplesFiltered || [];
+ if (!runs.length) return;
+ downloadTSV(runs.map(({Run, BioProject, SampleName, LibraryStrategy, ScientificName}) => ({Run, BioProject, SampleName, LibraryStrategy, ScientificName})), 'LMOD_runs.tsv');
+ }}>Download matching runs (TSV)</button>
  <div id="ncbiSamplesPagination" className="mt-4 flex items-center justify-center gap-2"></div>
  </div>
  </div>
@@ -15035,9 +14736,9 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  </div>
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
  {visibleTools.map((tool) => (
- <button key={tool.id} type="button" onClick={() => openTool(tool.id)} className="group flex items-start gap-3 rounded-xl border border-emerald-700/20 p-4 text-left hover:border-emerald-700/55 hover:bg-emerald-50/50 transition-all">
+ <button key={tool.id} type="button" disabled={Boolean(suspended[tool.id])} title={suspended[tool.id] || undefined} onClick={() => openTool(tool.id)} className="group flex items-start gap-3 rounded-xl border border-emerald-700/20 p-4 text-left hover:border-emerald-700/55 hover:bg-emerald-50/50 transition-all">
  <span className="w-10 h-10 rounded-lg bg-white border border-emerald-700/15 text-emerald-800 flex items-center justify-center shrink-0 group-hover:bg-emerald-800 group-hover:text-white"><Icon name={tool.icon} size={19} /></span>
- <span className="min-w-0"><strong className="block text-sm text-gray-900">{tool.name}</strong><span className="block text-xs text-gray-600 mt-1 leading-relaxed">{tool.description}</span></span>
+ <span className="min-w-0"><strong className="block text-sm text-gray-900">{tool.name}{suspended[tool.id] ? " · Disabled" : examples.has(tool.id) ? " · Example only" : ""}</strong><span className="block text-xs text-gray-600 mt-1 leading-relaxed">{suspended[tool.id] || (examples.has(tool.id) ? "Illustrative data only. Excluded from the study." : tool.description)}</span></span>
  <Icon name="chevron-right" size={16} className="ml-auto mt-1 text-gray-400 group-hover:text-emerald-800" />
  </button>
  ))}
@@ -15050,7 +14751,7 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  <button type="button" onClick={() => setActiveTool('hub')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-800 text-white text-xs font-semibold hover:bg-emerald-900"><Icon name="arrow-left" size={14} />Tool Center</button>
  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide mx-1">{toolCategories.find(category => category.id === activeToolInfo?.category)?.name}</span>
  {toolsList.filter(tool => tool.category === activeToolInfo?.category).map((tool) => (
- <button key={tool.id} type="button" onClick={() => openTool(tool.id)} className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs transition-all ${activeTool === tool.id? 'bg-emerald-100 text-emerald-900 font-semibold': 'text-gray-700 hover:bg-emerald-50'}`}><Icon name={tool.icon} size={14} />{tool.name}</button>
+ <button key={tool.id} type="button" disabled={Boolean(suspended[tool.id])} title={suspended[tool.id] || undefined} onClick={() => openTool(tool.id)} className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs transition-all ${activeTool === tool.id? 'bg-emerald-100 text-emerald-900 font-semibold': 'text-gray-700 hover:bg-emerald-50'}`}><Icon name={tool.icon} size={14} />{tool.name}</button>
  ))}
  </div>
 
@@ -15059,8 +14760,9 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center"><Icon name={activeToolInfo?.icon || 'wrench'} className="text-emerald-800" size={28} /></div>
  <div><h2 className="text-xl font-semibold text-gray-800">{activeToolInfo?.name}</h2><p className="text-gray-700 text-sm">{activeToolInfo?.description}</p></div>
  </div>
+ {examples.has(activeTool) && <p role="note" className="mb-4 rounded-lg border border-amber-400 p-4 text-amber-950 bg-amber-50"><strong>Illustrative example only.</strong> The identifiers and values below are a demonstration. They cannot be used as biological observations or as evidence for the study.</p>}
  {activeTool === 'ai' && <AIAssistantTool />}
- {activeTool === 'blast' && <BlastTool />}
+ {activeTool === 'blast' && <p>Use the external NCBI service to submit a query and retrieve results. <a className="text-emerald-800 font-semibold underline" href="https://blast.ncbi.nlm.nih.gov/Blast.cgi" target="_blank" rel="noopener noreferrer">Open NCBI BLAST ↗</a></p>}
  {activeTool === 'primer' && <PrimerDesignTool />}
  {activeTool === 'uniprot' && <UniProtTool />}
  {activeTool === 'structure' && <ProteinStructureTool />}
@@ -15368,7 +15070,7 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  window.filterNCBISamples = function(searchText) {
  if (!window.ncbiSamplesData) return;
 
- const search = searchText!== undefined? searchText:
+ const search = searchText!== undefined? String(searchText).trim().toLowerCase():
  (document.getElementById('ncbiSampleSearch')?.value?.trim().toLowerCase() || '');
  const speciesFilter = document.getElementById('ncbiSpeciesFilter')?.value || 'all';
  const strategyFilter = document.getElementById('ncbiStrategyFilter')?.value || 'all';

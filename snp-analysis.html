@@ -1947,7 +1947,7 @@
       ds[field] = rows;
       if (field === "counts") {
         const total = rows.reduce((s, d) => s + Number(d.N_SNP || 0), 0);
-        if (total) ds.total = total;
+        ds.total = total;
       }
       if (field === "sites" && rows.length) {
         ds.sampleEvery = "已导入抽样 SNP 位点表";
@@ -2186,6 +2186,23 @@
 
     function importRows(name, text) {
       const lower = name.toLowerCase();
+      if (!text.trim()) return name + ": empty file. No changes made.";
+      if (lower.includes("chr_counts")) {
+        const lines = text.trim().split(/\r?\n/).filter(line => line.trim());
+        if (/^(chrom|chr|chromosome)[\t,]/i.test(lines[0])) lines.shift();
+        const seen = new Set();
+        const valid = lines.length && lines.every(line => {
+          const cols = line.split(/\t|,/).map(s => s.trim());
+          const chrom = normalizeChromName(cols[0]);
+          const count = cols[2] ?? cols[1] ?? "";
+          if (!/^chr([1-9]|1[0-9])$/.test(chrom) || seen.has(chrom) ||
+              !/^\d+$/.test(count) || !Number.isSafeInteger(Number(count))) return false;
+          seen.add(chrom);
+          return true;
+        });
+        if (!valid) return name + ": invalid chromosome or SNP count. Use chr1 to chr19 once each with nonnegative integer counts. No changes made.";
+        text = lines.join("\n");
+      }
       if (lower.includes("pairwise_fst_summary")) {
         state.fst = parseDelimited(text).map(d => ({
           Pop1: d.Pop1,
@@ -2368,7 +2385,8 @@
         const text = await file.text();
         messages.push(importRows(file.name, text));
       }
-      if (files.length) state.localData = true;
+      if (messages.some(m => !m.endsWith("No changes made."))) state.localData = true;
+      evt.target.value = "";
       document.getElementById("fileStatus").innerHTML = messages.map(m => `<div>${htmlEscape(m)}</div>`).join("");
       drawAll();
     });
