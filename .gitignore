@@ -28,3 +28,5 @@ _backup_*/
 !*.gff.gz
 !*.gff3.gz
 !*.gtf.gz
+
+node_modules/

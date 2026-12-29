@@ -1,6 +1,6 @@
 # Species-card photo credits
 
-The following photographs are used as small thumbnails in the Species cards and Home species overview. They are bundled locally so the site does not depend on third-party image hosting.
+The following photographs are used in the Species cards and the Home species overview. They are bundled locally so the site does not depend on third-party image hosting.
 
 | Site image | Photograph / subject | Creator | Source | License |
 | --- | --- | --- | --- | --- |
@@ -9,4 +9,4 @@ The following photographs are used as small thumbnails in the Species cards and 
 | `assets/liriodendron-hybrid-leaf-commons.jpg` | Hybrid tulip tree, juvenile leaf | Plant Image Library | [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_%C3%97_chinense_(Hybrid_of_Tulip_Tree)_(26532119261).jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | `assets/liriodendron-hybrid-bud-commons.jpg` | Hybrid tulip tree, breaking bud | Plant Image Library | [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_%C3%97_chinense_(Hybrid_of_Tulip_Tree)_(26571848296).jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 
-The images are displayed without cropping edits beyond the browser's square thumbnail presentation. Their respective source pages contain full license and reuse information.
+The images are displayed without cropping edits beyond the browser's responsive image presentation. Their respective source pages contain full license and reuse information.

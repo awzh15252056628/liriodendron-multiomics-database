@@ -1,0 +1,11 @@
+{
+  "name": "lmdb-portal",
+  "private": true,
+  "scripts": {
+    "build": "esbuild portal/app.jsx --bundle --minify --target=es2020 --outfile=portal/app.js && tailwindcss -i portal/source.css -o portal/site.css --content \"./portal/*.jsx,./index.html\" --minify"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "tailwindcss": "3.4.17"
+  }
+}

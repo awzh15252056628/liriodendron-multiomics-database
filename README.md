@@ -2,6 +2,14 @@
 
 这是可上传到 GitHub / GitHub Pages 的静态网页文件夹。入口文件是 `index.html`。
 
+## 门户维护
+
+GitHub Pages 从 main 分支根目录发布。首页的 React 源码在 portal/app.jsx 和 portal/home.jsx，样式在 portal/source.css。修改这些源码后，先执行 `npm ci`，再执行 `npm run build`，同时提交生成的 portal/app.js 和 portal/site.css。部署无需 Node 服务。使用本地 HTTP 服务器预览，直接打开 HTML 文件会限制部分数据请求。
+
+首页搜索支持 Lchi 编号、BioProject、测序编号、组学条目和工具名。示例链接包括 [表达图谱](gene_expression_explorer.html?gene=Lchi00001)、[测序记录](index.html?tab=datasets&view=resequencing&run=PRJNA893441) 和 [下载中心](index.html?tab=publications&section=downloads)。静态网站不会自动连接 AI 代理。示例和已停用工具沿用原有标识。
+
+基因数量按随站提供的文件统计。中国鹅掌楸 GFF 有 35,269 个不同的 mRNA ID，FASTA 有 35,269 条记录。北美鹅掌楸的坐标表有 29,655 个不同的位点 ID，蛋白质 FASTA 有 47,453 条序列。后者包含不同蛋白质异构体。文献中的不同注释版本可能采用其他口径。
+
 ## 页面模块层级
 
 - Home：数据库概览和四大组学入口
@@ -18,7 +26,7 @@
 - “Omics Data” 以四个醒目的平级入口展示：Genomics、Transcriptomics、Proteomics、Metabolomics
 - Genomics 下设 Genome Resources、Resequencing Data、Comparative Genomics 三个醒目的二级模块
 - Genome Resources 明确展示两个染色体水平参考基因组：中国鹅掌楸（Liriodendron chinense v2.1）和北美鹅掌楸（Liriodendron tulipifera YP108A_766 v1.0）
-- 两个参考基因组均提供本地 GFF 注释和蛋白质 FASTA；因 GitHub 文件大小限制未纳入的完整组装文件记录在 `EXCLUDED_LARGE_FILES.tsv`
+- 中国鹅掌楸提供 GFF 注释和蛋白质 FASTA。北美鹅掌楸提供四列坐标表（保留原 .gff.gz 文件名）和蛋白质 FASTA；因 GitHub 文件大小限制未纳入的完整组装文件记录在 `EXCLUDED_LARGE_FILES.tsv`
 - Transcriptomics 已收录完整目录：25 个 NCBI BioProject、379 条 RNA 相关 SRA 记录及 1 项无 SRA 编号的公开转录组–蛋白组研究
 - 其中 6 套表达矩阵可直接进入 Expression Atlas（135 个文库、45 个条件分组、35,269 个基因）
 - 可下载项目清单：`data/transcriptomics/transcriptome_projects.tsv`

@@ -406,14 +406,14 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="index.html?tab=datasets">
-        <span class="brand-mark" aria-hidden="true">LM</span>
+      <a class="brand" href="index.html">
+        <img src="portal/leaf.svg" alt="" width="36" height="36">
         <span class="brand-copy">Liriodendron Multi-omics Database</span>
       </a>
       <div class="top-actions">
         <a class="top-link" href="#dataset-catalog">Dataset catalog</a>
         <a class="top-link" href="#file-browser">File browser</a>
-        <a class="button primary" href="index.html?tab=datasets">Back to Omics Data</a>
+        <a class="button primary" href="index.html?tab=datasets&amp;layer=metabolomics">Back to Omics Data</a>
       </div>
     </div>
   </header>
@@ -866,6 +866,9 @@
       renderStats();
       populateFilters();
       applyUrlState();
+      const origin = catalog.datasets.find(d => d.accession.toLowerCase() === fileState.project);
+      if(origin) document.querySelector('.top-actions .primary').href = 'index.html?tab=datasets&layer=' + origin.omicsType;
+      if(location.hash === '#file-browser') requestAnimationFrame(()=>byId('file-browser').scrollIntoView({behavior:'instant'}));
       renderDatasets();
       renderFiles();
       bindEvents();
