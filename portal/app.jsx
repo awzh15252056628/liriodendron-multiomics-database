@@ -3685,9 +3685,9 @@ import { PortalHeader, Overview, PortalFooter, usePortalNav } from './home.jsx';
  // Species profiles and local image credits
  const speciesData = [
  { id: 'chinense', name: 'Liriodendron chinense', commonName: 'Liriodendron chinense', englishName: 'Chinese Tulip Tree', distribution: 'southern China and northern Vietnam', conservationStatus: 'See IUCN', genomeSize: '1.74 Gb', chromosomeNumber: '2n = 38', geneCount: '35,269', ncbiTaxId: '3414', color: '#2D5A27', image: '🌳', imageUrl: 'assets/chinese-tulip-tree-flower-profile.jpg', iconUrl: 'assets/liriodendron-chinense-botanical-garden.jpg', ploidy: 'diploid', description: 'A deciduous member of the magnolia family with saddle-shaped leaves and tulip-like flowers.' },
- { id: 'tulipifera', name: 'Liriodendron tulipifera', commonName: 'Liriodendron tulipifera', englishName: 'American Tulip Tree', distribution: 'eastern North America', conservationStatus: 'See IUCN', genomeSize: '~1.8 Gb', chromosomeNumber: '2n = 38', geneCount: '29,655', ncbiTaxId: '3415', color: '#8B4513', image: '🍂', imageUrl: 'assets/liriodendron-tulipifera-flower-commons.jpg', iconUrl: 'assets/liriodendron-tulipifera-flower-commons.jpg', ploidy: 'diploid', description: 'A deciduous tree native to eastern North America, also known as yellow poplar.' },
+ { id: 'tulipifera', name: 'Liriodendron tulipifera', commonName: 'Liriodendron tulipifera', englishName: 'American Tulip Tree', distribution: 'eastern North America', conservationStatus: 'See IUCN', genomeSize: '~1.8 Gb', chromosomeNumber: '2n = 38', geneCount: '29,655', ncbiTaxId: '3415', color: '#8B4513', image: '🍂', imageUrl: 'assets/liriodendron-tulipifera-duke-forest.jpg', iconUrl: 'assets/liriodendron-tulipifera-duke-forest.jpg', ploidy: 'diploid', description: 'A deciduous tree native to eastern North America, also known as yellow poplar.' },
  { id: 'hybrid_2x', name: 'Liriodendron × sinoamericanum', commonName: 'Hybrid Liriodendron (diploid)', englishName: 'Hybrid Tulip Tree (Diploid)', distribution: 'cultivated', conservationStatus: 'Not applicable', genomeSize: '~1.8 Gb', chromosomeNumber: '2n = 38', geneCount: 'Not provided', ncbiTaxId: '-', color: '#6B8E23', image: '🌱', imageUrl: 'assets/hybrid-tulip-tree-flower-front.jpg', iconUrl: 'assets/liriodendron-hybrid-leaf-commons.jpg', ploidy: 'diploid', description: 'Diploid hybrids of the Chinese and American tulip trees. Photographs illustrate the hybrid and do not establish ploidy.' },
- { id: 'hybrid_4x', name: 'Liriodendron × sinoamericanum', commonName: 'Hybrid Liriodendron (tetraploid)', englishName: 'Hybrid Tulip Tree (Tetraploid)', distribution: 'cultivated', conservationStatus: 'Not applicable', genomeSize: '~3.5 Gb', chromosomeNumber: '4n = 76', geneCount: 'Not provided', ncbiTaxId: '-', color: '#9932CC', image: '🌿', imageUrl: 'assets/hybrid-tulip-tree-flower-leaf.jpg', iconUrl: 'assets/liriodendron-hybrid-bud-commons.jpg', ploidy: 'tetraploid', description: 'Tetraploid hybrid material used for comparisons with diploid trees. Photographs illustrate the hybrid and do not establish ploidy.' }
+ { id: 'hybrid_4x', name: 'Liriodendron × sinoamericanum', commonName: 'Hybrid Liriodendron (tetraploid)', englishName: 'Hybrid Tulip Tree (Tetraploid)', distribution: 'cultivated', conservationStatus: 'Not applicable', genomeSize: '~3.5 Gb', chromosomeNumber: '4n = 76', geneCount: 'Not provided', ncbiTaxId: '-', color: '#9932CC', ploidy: 'tetraploid', description: 'Tetraploid hybrid material used for comparisons with diploid trees.' }
  ];
 
  // Omics categories
@@ -4574,7 +4574,7 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  <div key={species.id} className="rounded-2xl bg-white border border-emerald-700/30 overflow-hidden" style={{ borderLeftWidth: '4px', borderLeftColor: species.color }}>
  <div className="p-6">
  <div className="flex items-start gap-4">
- <img src={species.iconUrl} alt={`${species.commonName} botanical photograph`} className="h-14 w-14 shrink-0 rounded-xl border border-emerald-700/20 object-cover shadow-sm" />
+ {species.iconUrl && <img src={species.iconUrl} alt={`${species.commonName} botanical photograph`} className="h-14 w-14 shrink-0 rounded-xl border border-emerald-700/20 object-cover shadow-sm" />}
  <div className="flex-1">
  <div className="flex items-center gap-3 mb-1 flex-wrap">
  <h2 className="text-xl font-bold text-gray-800 italic font-serif">{species.name}</h2>
@@ -4582,6 +4582,9 @@ GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGA`;
  </div>
  <p className="text-gray-800">{species.englishName}</p>
  <p className="text-gray-700 text-sm mt-2">{species.description}</p>
+ {species.id === 'tulipifera' && <p className="credit">
+ Flower photographed in Durham, North Carolina, by <a href="https://commons.wikimedia.org/wiki/File:Liriodendron_tulipifera_tulip_close.jpg" target="_blank" rel="noopener">Dcrjsr</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>
+ </p>}
  </div>
  </div>
  <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mt-4 pt-4 border-t border-emerald-700/30">

@@ -95,7 +95,10 @@ button:disabled {cursor:not-allowed}
 .layer p,.credit{color:var(--muted);font-size:14px;line-height:1.6}
 .tool-band .tile-grid button{display:flex;align-items:center;gap:14px;padding:22px 17px;font-size:15px;font-weight:600;color:#154b3f}
 .tool-band .tile-grid svg:last-child{margin-left:auto}
-.taxon img{width:100%;height:clamp(130px,12vw,205px);object-fit:cover}
+.tile-grid .taxon{display:flex;flex-direction:column;align-items:stretch}
+.taxon img,.taxon .ploidy-type{width:100%;height:clamp(130px,12vw,205px);object-fit:cover}
+.taxon[data-species="tulipifera"] img{object-position:center 46%}
+.taxon .ploidy-type{display:grid;place-items:center;background:#103f36;color:#efdaab;font:italic clamp(56px,5.5vw,90px)/1 var(--serif);letter-spacing:-.06em}
 .taxon div{padding:18px 20px}
 .taxon i{font:italic 20px/1.25 var(--serif)}
 .taxon span{display:block;font-size:14px;color:var(--muted);margin-top:9px;text-transform:capitalize}

@@ -264,10 +264,12 @@ export function Overview(p){
       </section>
       <section className="block-area">
         <div className="rowhead"><h2>Species and ploidy</h2><button onClick={()=>p.showTab("species")}>View profiles <Icon name="arrow-right" size={17}/></button></div>
-        <div className="tile-grid">{speciesData.map((s,i)=><button className="taxon" key={s.id} onClick={()=>p.showSpecies(s.id)}>
-          <img loading="lazy" src={i===0?s.iconUrl:s.imageUrl} alt={i>1?"Hybrid tulip tree":s.name}/>
+        <div className="tile-grid">{speciesData.map(s=><button className="taxon" key={s.id} data-species={s.id} onClick={()=>p.showSpecies(s.id)}>
+          {s.imageUrl
+            ? <img loading="lazy" src={s.id==="chinense"?s.iconUrl:s.imageUrl} alt={s.id==="hybrid_2x"?"Hybrid tulip tree":s.name}/>
+            : s.id==="hybrid_4x" && <strong className="ploidy-type" aria-hidden="true">4×</strong>}
           <div><i>{s.name}</i><span>{s.ploidy} · {s.chromosomeNumber}</span></div></button>)}</div>
-        <p className="credit">Hybrid photographs illustrate the cross and are not assigned to a ploidy level. <a href="https://github.com/awzh15252056628/liriodendron-multiomics-database/blob/main/IMAGE_CREDITS.md" target="_blank" rel="noopener">Photo credits</a></p>
+        <p className="credit">The hybrid photograph illustrates the cross without confirming ploidy. <a href="https://github.com/awzh15252056628/liriodendron-multiomics-database/blob/main/IMAGE_CREDITS.md" target="_blank" rel="noopener">Photo credits</a></p>
       </section>
       <div className="outside">{externalResources.map(r=><a key={r.name} href={r.url} target="_blank" rel="noopener">{r.name}<Icon name="arrow-up-right" size={14}/></a>)}</div>
     </div>
